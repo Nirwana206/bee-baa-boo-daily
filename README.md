@@ -1,6 +1,6 @@
 # Bee Baa Boo daily rhyme video
 
-Every morning at 6 AM (India time) this makes one sing-along nursery rhyme video and sends it to your Telegram to check. You upload it to YouTube yourself.
+Every morning at 6 AM (India time) this makes one sing-along nursery rhyme video, publishes it on YouTube as a public, made-for-kids video, and sends it to your Telegram with the links. To make a video private again, run the **Change a video's privacy** workflow.
 
 Everything is free:
 

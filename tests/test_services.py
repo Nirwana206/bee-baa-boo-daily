@@ -11,7 +11,7 @@ class Fake:
 
         class H(BaseHTTPRequestHandler):
             def do_POST(self):
-                body = self.rfile.read(int(self.headers["Content-Length"]))
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 outer.calls.append((self.path, self.headers, body))
                 code, ctype, out, *extra = handler(self.path, body)
                 self.send_response(code)
@@ -22,6 +22,7 @@ class Fake:
                 self.wfile.write(out)
 
             do_PUT = do_POST
+            do_GET = do_POST
 
             def log_message(self, *a):
                 pass
@@ -116,3 +117,55 @@ def test_daily_still_sends_telegram_when_youtube_fails(monkeypatch, tmp_path):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
     assert daily.main(["--rhyme", "twinkle", "--out", str(tmp_path)]) == 0
     assert sent["path"] == str(vid) and "upload this one by hand" in sent["details"]
+
+
+def test_youtube_set_privacy_keeps_made_for_kids(monkeypatch):
+    import importlib
+    import json
+
+    state = {"privacy": "private"}
+
+    def handler(path, body):
+        if path == "/token":
+            return 200, "application/json", b'{"access_token": "at-1"}'
+        if path.startswith("/videos?part=status") and body:
+            meta = json.loads(body)
+            assert meta == {"id": "abc_-1", "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": True, "embeddable": True}}
+            state["privacy"] = "public"
+            return 200, "application/json", json.dumps({"status": {"privacyStatus": "public"}}).encode()
+        if path.startswith("/videos?"):
+            item = {"status": {"privacyStatus": state["privacy"], "uploadStatus": "processed", "madeForKids": True}, "snippet": {"title": "T"}}
+            return 200, "application/json", json.dumps({"items": [item]}).encode()
+        return 404, "text/plain", b"no"
+
+    fake = Fake(handler)
+    monkeypatch.setenv("YT_TOKEN_URL", fake.url + "/token")
+    monkeypatch.setenv("YT_VIDEOS_URL", fake.url + "/videos")
+    for k, v in (("YT_CLIENT_ID", "cid"), ("YT_CLIENT_SECRET", "cs"), ("YT_REFRESH_TOKEN", "rt")):
+        monkeypatch.setenv(k, v)
+    import beebaaboo.youtube as yt
+
+    importlib.reload(yt)
+    assert yt.main(["set-privacy", "abc_-1", "public"]) == 0
+    assert yt.get_status("abc_-1")["privacyStatus"] == "public"
+    try:
+        yt.set_privacy("bad/id", "public")
+        raise AssertionError("bad id accepted")
+    except ValueError:
+        pass
+    fake.close()
+
+
+def test_youtube_privacy_from_env(monkeypatch):
+    import beebaaboo.youtube as yt
+
+    monkeypatch.delenv("YT_PRIVACY", raising=False)
+    assert yt.privacy() == "private"
+    monkeypatch.setenv("YT_PRIVACY", "Public")
+    assert yt.privacy() == "public"
+    monkeypatch.setenv("YT_PRIVACY", "everyone")
+    try:
+        yt.privacy()
+        raise AssertionError("bad privacy accepted")
+    except ValueError:
+        pass

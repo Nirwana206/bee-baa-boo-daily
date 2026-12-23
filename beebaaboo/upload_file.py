@@ -1,4 +1,4 @@
-"""Upload an already finished video (for example the 3D sample) to YouTube as private and made for kids.
+"""Upload an already finished video (for example the 3D sample) to YouTube, made for kids (privacy from YT_PRIVACY).
 
 python -m beebaaboo.upload_file --file in/video.mp4 --rhyme twinkle [--label 3D]
 
@@ -41,11 +41,14 @@ def main(argv=None):
     rhyme = by_id(a.rhyme)
     title, desc, tags = texts(rhyme, a.label)
     vid = youtube.upload(a.file, title, desc, tags)
-    print(f"Uploaded as private video {vid}")
+    p = youtube.privacy()
+    print(f"Uploaded as {p} video {vid}")
     if os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"):
-        telegram.send_text(
-            f"{title}\nis on YouTube as a private video, made for kids. Check it and publish here:\n{youtube.studio_link(vid)}"
-        )
+        if p == "public":
+            msg = f"{title}\nis live on YouTube, made for kids:\n{youtube.watch_link(vid)}\nEdit: {youtube.studio_link(vid)}"
+        else:
+            msg = f"{title}\nis on YouTube as a {p} video, made for kids. Check it and publish here:\n{youtube.studio_link(vid)}"
+        telegram.send_text(msg)
     return 0
 
 

@@ -1,7 +1,7 @@
 name: Upload a finished video
 
 # Run by hand from the Actions tab. Takes an .mp4 kept in this repo's videos/ folder
-# (for example the 3D Twinkle sample) and uploads it to YouTube as private, made for kids.
+# (for example the 3D Twinkle sample) and uploads it to YouTube, made for kids.
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +17,10 @@ on:
         description: "Extra word in the title, e.g. 3D (can be blank)"
         required: false
         default: "3D"
+      privacy:
+        description: "private, unlisted or public"
+        required: true
+        default: "public"
 
 permissions:
   contents: read
@@ -49,4 +53,5 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ inputs.privacy }}
         run: python -m beebaaboo.upload_file --file "videos/$FILE" --rhyme "$RHYME" --label "$LABEL"

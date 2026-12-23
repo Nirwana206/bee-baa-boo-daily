@@ -1,0 +1,37 @@
+name: Change a video's privacy
+
+# Run by hand from the Actions tab: makes one of the channel's videos private, unlisted or public.
+# It stays marked as made for kids. The log shows what YouTube reports before and after.
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "YouTube video id (the part after youtu.be/ or /shorts/)"
+        required: true
+      privacy:
+        description: "private, unlisted or public"
+        required: true
+        default: "public"
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Change the privacy
+        env:
+          VIDEO_ID: ${{ inputs.video_id }}
+          PRIVACY: ${{ inputs.privacy }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m beebaaboo.youtube set-privacy "$VIDEO_ID" "$PRIVACY"

@@ -111,9 +111,14 @@ def main(argv=None):
     if youtube.configured():
         try:
             vid = youtube.upload(path, yt_title, desc, tags)
-            log(f"uploaded to YouTube as private video {vid}")
-            caption = f"Today's Bee Baa Boo video: {rhyme['title']}. It's on YouTube as a private video, ready to check."
-            details = f"Open it in YouTube Studio to check and publish:\n{youtube.studio_link(vid)}\n\n" + details
+            p = youtube.privacy()
+            log(f"uploaded to YouTube as {p} video {vid}")
+            if p == "public":
+                caption = f"Today's Bee Baa Boo video: {rhyme['title']}. It's live on YouTube now."
+                details = f"Watch it: {youtube.watch_link(vid)}\nEdit it in YouTube Studio: {youtube.studio_link(vid)}\n\n" + details
+            else:
+                caption = f"Today's Bee Baa Boo video: {rhyme['title']}. It's on YouTube as a {p} video, ready to check."
+                details = f"Open it in YouTube Studio to check and publish:\n{youtube.studio_link(vid)}\n\n" + details
         except Exception as e:  # noqa: BLE001 - Telegram must still go out
             log(f"YouTube upload failed: {e}")
             why = str(e)[:300]
