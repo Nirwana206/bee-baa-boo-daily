@@ -33,7 +33,7 @@ concurrency:
 
 env:
   OPENUTAU_URL: https://github.com/chiakich/OpenUtau-chiaki/releases/download/v1.3.4/OpenUtau-Chiaki-cli-linux-x64.tar.gz
-  OPENUTAU_SHA256: ""
+  OPENUTAU_SHA256: 9886284189629e648af6329488f9a18093375be16c461288df7306255450900d
 
 jobs:
   make:
@@ -43,8 +43,8 @@ jobs:
       contents: read
     env:
       RHYME: ${{ github.event.inputs.rhyme }}
-      STYLE: ${{ github.event.inputs.style || '2d' }}
-      VOICE: ${{ github.event.inputs.voice || 'kokoro' }}
+      STYLE: ${{ github.event.inputs.style || '3d' }}
+      VOICE: ${{ github.event.inputs.voice || 'chiaki' }}
     steps:
       - uses: actions/checkout@v4
         with:
