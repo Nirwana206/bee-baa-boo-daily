@@ -12,7 +12,7 @@ import time
 
 import soundfile as sf
 
-from . import music, scenes, singer, telegram, video
+from . import music, scenes, singer, telegram, video, youtube
 from .rhymes import RHYMES, by_id, parse, splits_word
 
 INTRO_BEATS, TAIL_BEATS = 4, 4
@@ -104,8 +104,24 @@ def main(argv=None):
     yt_title, desc, tags = youtube_text(rhyme)
     caption = f"Today's Bee Baa Boo video: {rhyme['title']}. Please check it before uploading."
     details = f"YouTube title:\n{yt_title}\n\nDescription:\n{desc}\n\nTags:\n{tags}\n\nAudience: Yes, it's made for kids."
-    if a.no_send or not os.environ.get("TELEGRAM_BOT_TOKEN"):
-        log("not sending to Telegram (no token or --no-send)")
+    if a.no_send:
+        log("not uploading or sending (--no-send)")
+        print(caption + "\n\n" + details)
+        return 0
+    if youtube.configured():
+        try:
+            vid = youtube.upload(path, yt_title, desc, tags)
+            log(f"uploaded to YouTube as private video {vid}")
+            caption = f"Today's Bee Baa Boo video: {rhyme['title']}. It's on YouTube as a private video, ready to check."
+            details = f"Open it in YouTube Studio to check and publish:\n{youtube.studio_link(vid)}\n\n" + details
+        except Exception as e:  # noqa: BLE001 - Telegram must still go out
+            log(f"YouTube upload failed: {e}")
+            why = str(e)[:300]
+            details = f"The YouTube upload didn't work this time ({why}), so please upload this one by hand.\n\n" + details
+    else:
+        log("YouTube upload skipped (YT_CLIENT_ID, YT_CLIENT_SECRET or YT_REFRESH_TOKEN not set)")
+    if not os.environ.get("TELEGRAM_BOT_TOKEN"):
+        log("not sending to Telegram (no token)")
         print(caption + "\n\n" + details)
         return 0
     telegram.send_video(path, caption, details)

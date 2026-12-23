@@ -67,7 +67,7 @@ def split_word(phs, voice):
         lo, hi = max(cuts[-1] + 2, guess - span), min(n - 2, guess + span)
         cuts.append(lo + int(np.argmin(e[lo : hi + 1])) if hi > lo else max(guess, cuts[-1] + 1))
     cuts.append(n)
-    return [(f0[a:b], sp[a:b], ap[a:b]) for a, b in zip(cuts[:-1], cuts[1:])]
+    return [(f0[a:b], sp[a:b], ap[a:b]) for a, b in zip(cuts[:-1], cuts[1:], strict=True)]
 
 
 def fit(f0, sp, ap, n_target):

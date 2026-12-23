@@ -44,11 +44,14 @@ jobs:
       - name: Download the voice model
         run: bash scripts/fetch_models.sh
 
-      - name: Make and send today's video
+      - name: Make, upload and send today's video
         env:
           RHYME: ${{ github.event.inputs.rhyme }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: python -m beebaaboo.daily --out out
 
       - name: Keep the video for 7 days
