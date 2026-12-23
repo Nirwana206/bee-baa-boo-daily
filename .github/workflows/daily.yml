@@ -1,5 +1,9 @@
 name: Daily rhyme video
 
+# Two jobs, so the programs that make the video never see the keys:
+#   make     builds the video (3D, sung by CHiAKi through OpenUtau). No secrets.
+#   publish  takes only the finished video, uploads it to YouTube and sends it to Telegram. Has the keys,
+#            runs only this repo's standard-library code.
 on:
   schedule:
     - cron: "30 0 * * *" # 00:30 UTC = 6:00 AM in India
@@ -13,25 +17,38 @@ on:
         description: "3d or 2d"
         required: false
         default: "3d"
+      voice:
+        description: "chiaki (real singing voice) or kokoro (old voice)"
+        required: false
+        default: "chiaki"
       upload:
         description: "Upload to YouTube (untick to only send it to Telegram)"
         type: boolean
         required: false
         default: true
 
-permissions:
-  contents: read
-
 concurrency:
   group: daily-video
   cancel-in-progress: false
 
+env:
+  OPENUTAU_URL: https://github.com/chiakich/OpenUtau-chiaki/releases/download/v1.3.4/OpenUtau-Chiaki-cli-linux-x64.tar.gz
+  OPENUTAU_SHA256: ""
+
 jobs:
-  make-video:
+  make:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      RHYME: ${{ github.event.inputs.rhyme }}
+      STYLE: ${{ github.event.inputs.style || '2d' }}
+      VOICE: ${{ github.event.inputs.voice || 'kokoro' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -41,56 +58,105 @@ jobs:
             requirements.txt
             requirements-3d.txt
 
-      - name: Install ffmpeg and the lyrics font
+      - name: Install ffmpeg, the lyrics font and libraries for Blender and OpenUtau
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q ffmpeg fonts-comfortaa libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1
+          sudo apt-get install -y -q ffmpeg fonts-comfortaa libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libicu74
 
       - name: Install Python packages
         run: pip install -r requirements.txt -r requirements-3d.txt
 
-      - name: Cache the voice model
+      - name: Cache OpenUtau and the CHiAKi voice
+        if: env.VOICE == 'chiaki'
+        id: ou
+        uses: actions/cache@v4
+        with:
+          path: openutau
+          key: openutau-chiaki-v1.3.4
+
+      - name: Download OpenUtau and the CHiAKi voice from the maker's release
+        if: env.VOICE == 'chiaki' && steps.ou.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 4 -o /tmp/openutau.tar.gz "$OPENUTAU_URL"
+          sha256sum /tmp/openutau.tar.gz
+          if [ -n "$OPENUTAU_SHA256" ]; then echo "$OPENUTAU_SHA256  /tmp/openutau.tar.gz" | sha256sum -c -; fi
+          mkdir -p openutau && tar -xzf /tmp/openutau.tar.gz -C openutau
+
+      - name: Point to OpenUtau
+        if: env.VOICE == 'chiaki'
+        run: |
+          echo "OPENUTAU_CLI=$(realpath openutau/OpenUtau.Cli)" >> "$GITHUB_ENV"
+          echo "CHIAKI_SINGER=$(realpath openutau/Singers/Chiaki)" >> "$GITHUB_ENV"
+          chmod +x openutau/OpenUtau.Cli
+
+      - name: Cache the old voice model
+        if: env.VOICE == 'kokoro'
         uses: actions/cache@v4
         with:
           path: models
           key: kokoro-v1.0
 
-      - name: Download the voice model
+      - name: Download the old voice model
+        if: env.VOICE == 'kokoro'
         run: bash scripts/fetch_models.sh
 
-      - name: Make, upload and send today's video
+      - name: Make today's video
+        run: python -m beebaaboo.daily --out out --no-send
+
+      - name: Keep the video for 7 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            out/*.mp4
+            out/meta.json
+            out/scene-*.jpg
+          retention-days: 7
+
+  publish:
+    needs: make
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: out
+
+      - name: Upload to YouTube and send to Telegram
         env:
-          RHYME: ${{ github.event.inputs.rhyme }}
-          STYLE: ${{ github.event.inputs.style || '2d' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
           YT_CLIENT_ID: ${{ github.event.inputs.upload != 'false' && secrets.YT_CLIENT_ID || '' }}
           YT_CLIENT_SECRET: ${{ github.event.inputs.upload != 'false' && secrets.YT_CLIENT_SECRET || '' }}
           YT_REFRESH_TOKEN: ${{ github.event.inputs.upload != 'false' && secrets.YT_REFRESH_TOKEN || '' }}
           YT_PRIVACY: public
-        run: python -m beebaaboo.daily --out out
+        run: python -m beebaaboo.publish --meta out/meta.json
 
-      - name: Keep the video for 7 days
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: video-${{ github.run_number }}
-          path: |
-            out/*.mp4
-            out/scene-*.jpg
-            out/scene-3d-*.jpg
-          retention-days: 7
-          if-no-files-found: ignore
-
+  alert:
+    needs: [make, publish]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
       - name: Tell Telegram the run failed
-        if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          WORKFLOW: ${{ github.workflow }}
         run: |
           [ -n "$TELEGRAM_BOT_TOKEN" ] || { echo "No Telegram token, can't send the alert"; exit 0; }
           curl -sS --fail --retry 3 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
-            --form-string "text=Bee Baa Boo: today's \"${WORKFLOW}\" run failed, so no video went out from it. The log says which step broke: ${RUN_URL}"
+            --form-string "text=Bee Baa Boo: today's video run failed, so no video went out. The log says which step broke: ${RUN_URL}"

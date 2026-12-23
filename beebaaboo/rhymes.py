@@ -29,7 +29,7 @@ RHYMES = [
         "id": "twinkle",
         "title": "Twinkle Twinkle Little Star",
         "key": "C",
-        "bpm": 104,
+        "bpm": 120,
         "window": 2,
         "cast": "a smiling golden star with a cute happy face and a little girl in blue pyjamas with stars on them",
         "scenes": {
@@ -52,7 +52,7 @@ RHYMES = [
         "id": "baa-baa",
         "title": "Baa Baa Black Sheep",
         "key": "C",
-        "bpm": 100,
+        "bpm": 118,
         "window": 2,
         "cast": "a fluffy black sheep with a sweet smile",
         "scenes": {
@@ -98,7 +98,7 @@ RHYMES = [
         "id": "mary-lamb",
         "title": "Mary Had a Little Lamb",
         "key": "C",
-        "bpm": 112,
+        "bpm": 126,
         "window": 2,
         "cast": "a little girl named Mary with brown pigtails and a yellow dress, and a tiny fluffy white lamb",
         "scenes": {
@@ -130,7 +130,7 @@ RHYMES = [
         "id": "row-boat",
         "title": "Row Row Row Your Boat",
         "key": "C",
-        "bpm": 100,
+        "bpm": 116,
         "window": 1.5,
         "cast": "a cheerful little boy and a little bear rowing a small wooden boat",
         "scenes": {
@@ -162,7 +162,7 @@ RHYMES = [
         "id": "hot-cross-buns",
         "title": "Hot Cross Buns",
         "key": "C",
-        "bpm": 100,
+        "bpm": 118,
         "window": 2,
         "cast": "a smiling baker with a tall white hat and a tray of round hot cross buns",
         "scenes": {
@@ -193,7 +193,7 @@ RHYMES = [
         "id": "london-bridge",
         "title": "London Bridge Is Falling Down",
         "key": "C",
-        "bpm": 120,
+        "bpm": 126,
         "window": 2,
         "cast": "a cartoon stone bridge over a river and two smiling children",
         "scenes": {
@@ -240,7 +240,7 @@ for name, ipa, snd, sipa, desc in ANIMALS:
             "id": f"old-macdonald-{name}",
             "title": f"Old MacDonald Had a Farm ({name.capitalize()})",
             "key": "G",
-            "bpm": 120,
+            "bpm": 128,
             "window": 2,
             "cast": f"a jolly old farmer with a white beard, blue overalls and a straw hat, and {desc}",
             "scenes": {

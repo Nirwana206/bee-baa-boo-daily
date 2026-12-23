@@ -12,7 +12,7 @@ def test_every_rhyme_has_3d():
 
 def test_3d_timing_matches_the_song():
     beat, intro, dur, spans, line_t, song_end = timing(by_id("twinkle"))
-    assert abs(dur - 32.31) < 0.05 and abs(intro - 4 * beat) < 1e-9
+    assert abs(dur - 28.0) < 0.05 and abs(intro - 4 * beat) < 1e-9
     assert line_t == sorted(line_t) and len(line_t) == 6
     assert all(intro <= st < song_end for st, _ in spans)
 
