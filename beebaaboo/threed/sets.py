@@ -1,0 +1,480 @@
+"""One 3D set per rhyme: the place, the characters, what they do on each line, and a camera shot per scene.
+
+A shot is (lens_mm, eye_start, target_start, eye_end, target_end); the camera glides from start to end.
+Each builder returns {scene_id: [shot, ...], "intro": [shot], "end": [shot]}; repeated scenes take the next shot.
+"""
+
+import math
+
+from . import kit  # imports bpy first, which makes mathutils importable
+from mathutils import Vector  # noqa: E402
+from .kit import Adult, Animal, Child, Land, Star, key, smooth, window
+
+
+def V(*a):
+    return Vector(a)
+
+
+def _gem(ctx, loc, t_in, t_out):
+    m = kit.mat("gem", (0.45, 0.75, 1.0), 0.05, emit=(0.3, 0.6, 1.0), strength=1.5, coat=1.0, metal=0.3)
+    import bmesh
+
+    bm = bmesh.new()
+    top = [bm.verts.new((0.28 * math.cos(a), 0.28 * math.sin(a), 0.22)) for a in [i * math.pi / 4 for i in range(8)]]
+    gir = [bm.verts.new((0.5 * math.cos(a), 0.5 * math.sin(a), 0.0)) for a in [i * math.pi / 4 + math.pi / 8 for i in range(8)]]
+    apex = bm.verts.new((0, 0, -0.65))
+    bm.faces.new(top)
+    for i in range(8):
+        j = (i + 1) % 8
+        bm.faces.new((top[i], gir[i], top[j]))
+        bm.faces.new((gir[i], gir[j], top[j]))
+        bm.faces.new((gir[j], gir[i], apex))
+    bm.normal_update()
+    gem = kit.mesh_obj("gem", bm, m, smooth_shade=False)
+    gem.visible_shadow = False
+    sm = kit.emissive("sparkle", (0.8, 0.9, 1.0), 4.0)
+    sparks = [kit.puffy_star(f"spark{i}", sm, depth=0.3, back=0.2, n=60, rings=5) for i in range(6)]
+    for sp in sparks:
+        sp.visible_shadow = False
+
+    @ctx.on
+    def _anim(f, t):
+        g = window(t, t_in + 0.3, t_out - 0.3, 0.5)
+        key(gem, f, scale=(max(g * 0.8, 0.001),) * 3)
+        key(gem, f, rotation_euler=(math.radians(12), math.radians(-8), t * 1.6))
+        key(gem, f, location=loc + V(0, 0, 0.12 * math.sin(t * 2.4)))
+        for i, sp in enumerate(sparks):
+            a = t * 1.3 + i * math.pi / 3
+            key(sp, f, location=loc + V(0.8 * math.cos(a), -0.2, 0.8 * math.sin(a)))
+            key(sp, f, scale=(max(g * (0.12 + 0.06 * math.sin(t * 7 + i)), 0.001),) * 3)
+
+
+def _appear(ctx, obj, t_in, base_scale=1.0, t_out=None):
+    @ctx.on
+    def _anim(f, t):
+        g = smooth((t - t_in) / 0.35)
+        if t_out is not None:
+            g *= 1 - smooth((t - t_out) / 0.35)
+        bounce = 1 + 0.15 * math.sin(math.pi * min(1, max(0, (t - t_in) / 0.5))) if t > t_in else 1
+        key(obj, f, scale=(max(g * base_scale * bounce, 0.001),) * 3)
+
+
+# ------------------------------------------------------------------ twinkle
+
+
+def twinkle(ctx, M, variant=None):
+    kit.night_look()
+    land = Land()
+    seat = V(-0.75, 2.2, land.z(-0.75, 2.2) - 0.05)
+    kit.flowers(land, ctx, avoid=((-0.75, 2.2, 0.7),))
+    kit.house("cottage", (3.4, 5.6, land.z(3.4, 5.6) - 0.1), lit=True)
+    kit.clouds(ctx, ((-4.5, 16, 7.5, 1.3), (4.0, 18, 9.0, 1.6), (-1.0, 22, 11, 1.4), (7, 20, 5.5, 1.2)))
+    kit.tiny_stars(rnd=ctx.rnd)
+    star_pos = V(0.0, 6.0, 4.3)
+    Star("star", star_pos, ctx, M)
+    girl = Child("girl", seat, ctx, M, pose="sit", rot_z=math.radians(8), blink_off=1.7)
+    girl.wave_win = [(ctx.line(1) - 0.3, ctx.line(2) - 0.2, 1), (ctx.line(5) - 0.3, ctx.dur + 1, 1)]
+    _gem(ctx, V(1.45, 5.6, 4.95), ctx.line(3), ctx.line(4))
+    head = seat + V(0, 0, 1.45)
+    s = star_pos
+    return {
+        "intro": [(28, (0.3, -6.5, 1.6), (0.0, 4.0, 3.0), (0.2, -5.0, 1.9), (0.0, 4.0, 3.1))],
+        "sky": [
+            (40, (0.8, 1.7, 3.6), s + V(0, 0, -0.45), (0.5, 2.2, 3.75), s + V(0, 0, -0.4)),
+            (44, (-0.8, 2.0, 3.5), s + V(0, 0, -0.45), (-0.3, 2.4, 3.6), s + V(0, 0, -0.42)),
+        ],
+        "child": [(30, head + V(0.25, -3.3, -0.45), head + V(0.1, 0, 0.35), head + V(0.05, -2.9, -0.4), head + V(0.05, 0, 0.35))],
+        "world": [(26, (0.6, -6.5, 0.9), (0.0, 4.0, 2.6), (0.4, -8.0, 6.0), (0.0, 4.0, 2.2))],
+        "diamond": [(30, (0.2, 1.1, 3.9), (0.7, 6.0, 4.25), (0.4, 1.6, 4.0), (0.72, 6.0, 4.3))],
+        "window": [(27, (-0.8, -4.6, 1.5), (1.0, 4.0, 2.5), (-0.2, -5.4, 1.8), (0.9, 4.0, 2.6))],
+    }
+
+
+# ------------------------------------------------------------------ baa baa black sheep
+
+
+def baa_baa(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -19.5), radius=20)
+    kit.clouds(ctx, ((-5, 18, 8, 1.4), (3.5, 20, 9.5, 1.7), (9, 22, 7, 1.3)), color=(1, 1, 1), glow=(0.9, 0.95, 1), strength=0.15)
+    kit.barn("barn", (-3.4, 6.5, land.z(-3.4, 6.5) - 0.05), size=1.0, rot_z=math.radians(18))
+    kit.tree("tree1", (4.6, 7.5, land.z(4.6, 7.5)), 1.3)
+    kit.tree("tree2", (-6.5, 9.0, land.z(-6.5, 9)), 1.5)
+    kit.flowers(land, ctx, n=60, area_xy=(-5, 6, -1, 7), avoid=((0, 2.2, 1.0), (2.2, 2.6, 0.6)), glow=0.2)
+    sheep = Animal("sheep", (0, 2.2, land.z(0, 2.2)), ctx, M, kind="sheep", wool=(0.035, 0.03, 0.04), rot_z=math.radians(-12))
+    # three bags appear beside the sheep on "three bags full"
+    for i, x in enumerate((1.0, 1.55, 2.1)):
+        b = kit.sack(f"bag{i}", (x, 2.3 + 0.15 * i, land.z(x, 2.3)))
+        _appear(ctx, b, ctx.line(1) + 0.2 + 0.35 * i)
+    # the master and the dame at the gate
+    kit.fence("gate", (2.6, 5.4), (6.4, 5.4), 7, land)
+    farmer = Adult("master", (3.4, 4.6, land.z(3.4, 4.6)), ctx, M, outfit=(0.25, 0.4, 0.8), hat="straw", rot_z=math.radians(-12))
+    dame = Adult("dame", (5.0, 4.8, land.z(5.0, 4.8)), ctx, M, outfit=(0.85, 0.35, 0.5), hat=None, hair="buns", dress=True,
+                 apron=(0.97, 0.97, 0.95), rot_z=math.radians(-20), blink_off=2.2)
+    for who, t_in in ((farmer, ctx.line(2)), (dame, ctx.line(2) + 0.9)):
+        b = kit.sack(f"{who.root.name}_sack", (0, -0.5, 0.35), parent=who.root, scale=0.8)
+        _appear(ctx, b, t_in, 1.0)
+        who.hold_win = [(t_in - 0.2, ctx.dur + 1)]
+    # the little boy who lives down the lane
+    kit.path("lane", (-2.2, 0.2), (-6.4, 5.6), land, width=0.8)
+    kit.house("home", (-6.8, 6.4, land.z(-6.8, 6.4) - 0.1), wall=(0.98, 0.9, 0.75), roof=(0.25, 0.45, 0.8), rot_z=math.radians(25))
+    start, end = V(-5.6, 4.7, 0), V(-2.9, 1.2, 0)
+    boy = Child("boy", (start.x, start.y, land.z(start.x, start.y)), ctx, M, outfit=(0.85, 0.15, 0.15), dots=None, hair="short",
+                rot_z=math.radians(10), blink_off=0.6)
+    boy.walk_path(ctx.line(3) + 0.1, ctx.line(4) - 0.3, start, end, land)
+    b = kit.sack("boy_sack", (0, -0.45, 0.62), parent=boy.root, scale=0.6)
+    _appear(ctx, b, ctx.line(3))
+    boy.hold_win = [(ctx.line(3) - 0.1, ctx.dur + 1)]
+    boy.wave_win = [(ctx.line(5) + 0.4, ctx.dur + 1, 0)]
+    dame.wave_win = [(ctx.line(5), ctx.dur + 1, 1)]
+    farmer.wave_win = [(ctx.line(5) + 0.3, ctx.dur + 1, 0)]
+    sz = land.z(0, 2.2)
+    return {
+        "intro": [(26, (0.5, -6.5, 1.8 + sz), (0, 4.0, 1.2 + sz), (0.3, -5.2, 1.6 + sz), (0, 4.0, 1.3 + sz))],
+        "sheep": [
+            (34, (0.6, -2.4, 1.0 + sz), (0, 2.2, 1.0 + sz), (0.3, -1.8, 1.05 + sz), (0, 2.2, 1.0 + sz)),
+            (38, (-0.9, -2.0, 1.2 + sz), (0, 2.2, 1.05 + sz), (-0.5, -1.6, 1.15 + sz), (0, 2.2, 1.05 + sz)),
+        ],
+        "bags": [
+            (30, (1.6, -3.0, 1.2 + sz), (1.0, 2.4, 0.8 + sz), (1.2, -2.6, 1.1 + sz), (1.0, 2.4, 0.8 + sz)),
+            (30, (0.3, -3.0, 1.4 + sz), (1.0, 2.4, 0.9 + sz), (0.8, -2.7, 1.2 + sz), (1.0, 2.4, 0.8 + sz)),
+        ],
+        "master": [(30, (3.6, -1.5, 2.0 + sz), (4.2, 4.7, 1.6 + sz), (4.4, -1.2, 1.9 + sz), (4.2, 4.7, 1.6 + sz))],
+        "lane": [(28, (-2.4, -2.6, 1.7 + sz), (-5.0, 4.2, 1.0 + sz), (-2.0, -2.4, 1.6 + sz), (-3.3, 1.8, 1.0 + sz))],
+        "end": [(24, (0.5, -7.0, 2.2 + sz), (0.0, 4.0, 1.2 + sz), (0.4, -7.6, 2.4 + sz), (0.0, 4.0, 1.3 + sz))],
+    }
+
+
+# ------------------------------------------------------------------ mary had a little lamb
+
+
+def mary_lamb(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -19.5), radius=20)
+    kit.clouds(ctx, ((-5, 18, 8, 1.4), (4, 20, 9.5, 1.7), (9, 24, 7, 1.3)), color=(1, 1, 1), glow=(0.9, 0.95, 1), strength=0.15)
+    kit.path("path", (-0.6, 1.0), (3.9, 9.6), land, width=0.9)
+    kit.house("school", (4.4, 10.2, land.z(4.4, 10.2) - 0.1), wall=(0.85, 0.2, 0.18), roof=(0.35, 0.3, 0.35), size=1.25,
+              rot_z=math.radians(-20), bell=True)
+    for i, (x, y, s) in enumerate(((-3.5, 7, 1.3), (-5.5, 11, 1.6), (6.8, 6.5, 1.2), (8, 12, 1.6), (-1.0, 12, 1.4))):
+        kit.tree(f"tree{i}", (x, y, land.z(x, y)), s)
+    kit.flowers(land, ctx, n=70, area_xy=(-5, 6, -1, 8), avoid=((-0.4, 2.2, 0.9), (2.2, 6.0, 1.2)), glow=0.2)
+    mary = Child("mary", (-0.55, 2.2, land.z(-0.55, 2.2)), ctx, M, outfit=(1.0, 0.82, 0.2), dots=(1.0, 1.0, 1.0), hair="pigtails",
+                 dress=True, hair_col=(0.35, 0.18, 0.08), rot_z=math.radians(10), blink_off=0.4)
+    lamb = Animal("lamb", (0.55, 2.1, land.z(0.55, 2.1)), ctx, M, kind="sheep", wool=(0.97, 0.97, 1.0), scale=0.7,
+                  rot_z=math.radians(-25))
+    p0, p1 = V(-0.55, 2.2, 0), V(3.6, 9.0, 0)
+    mary.walk_path(ctx.line(4), ctx.line(7) + 1.2, p0, p1, land)
+    lamb.walk_path(ctx.line(4) + 0.7, ctx.line(7) + 1.8, V(0.55, 2.1, 0), p1 + V(-0.6, -1.1, 0), land)
+    mary.hold_win = [(ctx.line(0) + 0.2, ctx.line(2) - 0.3)]  # a hug
+    mary.wave_win = [(ctx.line(7) + 1.0, ctx.dur + 1, 1)]
+    # snowflake sparkles on "white as snow"
+    flake_m = kit.emissive("flake", (1, 1, 1), 3.0)
+    flakes = [kit.sphere(f"flake{i}", (0, 0, 0), 0.04, flake_m, seg=8, rings=4) for i in range(40)]
+    seeds = [(ctx.rnd.uniform(-1.4, 2.2), ctx.rnd.uniform(1.0, 3.0), ctx.rnd.uniform(0, 3), ctx.rnd.uniform(0.4, 0.8)) for _ in flakes]
+    sz = land.z(0, 2.2)
+
+    @ctx.on
+    def _snow(f, t):
+        g = window(t, ctx.line(2), ctx.line(4) - 0.2, 0.5)
+        for fl, (x, y, ph, sp) in zip(flakes, seeds):
+            z = sz + 2.6 - ((t * sp + ph) % 2.6)
+            key(fl, f, location=(x + 0.1 * math.sin(t * 2 + ph), y, z))
+            key(fl, f, scale=(max(0.0001, 0.04 * g * (0.8 + 0.4 * math.sin(t * 6 + ph))),) * 3)
+
+    return {
+        "intro": [(26, (0.4, -6.0, 1.7 + sz), (0.3, 4.0, 1.0 + sz), (0.2, -5.0, 1.6 + sz), (0.3, 4.0, 1.1 + sz))],
+        "meadow": [(30, (0.1, -3.4, 1.3 + sz), (0, 2.2, 0.95 + sz), (0.0, -2.8, 1.25 + sz), (0, 2.2, 0.95 + sz))],
+        "snow": [(32, (0.5, -2.0, 1.1 + sz), (0.1, 2.15, 0.85 + sz), (0.3, -1.6, 1.05 + sz), (0.15, 2.15, 0.8 + sz))],
+        "path": [(28, (-1.2, -2.8, 1.6 + sz), (0.6, 4.0, 1.0 + sz), (-0.6, -1.0, 1.9 + sz), (2.0, 6.5, 1.1 + sz))],
+        "school": [(30, (0.6, 1.5, 2.0 + sz), (3.4, 8.8, 1.4 + sz), (1.2, 2.6, 2.1 + sz), (3.6, 9.3, 1.5 + sz))],
+        "end": [(28, (1.6, 3.4, 1.8 + sz), (3.4, 8.8, 1.3 + sz), (1.8, 3.8, 1.9 + sz), (3.5, 9.0, 1.4 + sz))],
+    }
+
+
+# ------------------------------------------------------------------ row row row your boat
+
+
+def row_boat(ctx, M, variant=None):
+    kit.day_look(warm=True)
+    kit.water("river", (0, 12, -0.05), (9, 40), ctx)
+    bank = kit.mat("grass", (0.12, 0.48, 0.14), 0.9, sheen=0.5)
+    for sx in (-1, 1):
+        kit.sphere(f"bank{sx}", (sx * 12.5, 12, -6.5), (8.0, 30.0, 7.0), bank, seg=64, rings=32)
+    for i, (x, y, s) in enumerate(((-5.2, 4, 1.2), (5.4, 6, 1.4), (-5.8, 11, 1.6), (6.0, 14, 1.5), (-5.0, 19, 1.4), (5.6, 22, 1.6))):
+        kit.tree(f"willow{i}", (x, y, 0.3), s, leaves=(0.35, 0.62, 0.25))
+    kit.clouds(ctx, ((-4, 22, 7, 1.5), (4, 24, 9, 1.8), (0, 28, 5.5, 1.4)), color=(1.0, 0.85, 0.9), glow=(1.0, 0.6, 0.7), strength=0.35)
+    boat_root, oars = kit.boat("boat", (0, 2.5, 0.0), ctx)
+    boy = Child("boy", (-0.42, 0.25, 0.32), ctx, M, outfit=(0.95, 0.55, 0.15), dots=None, hair="short", pose="sit", blink_off=0.3)
+    boy.root.parent = boat_root
+    boy.root.scale = (0.85,) * 3
+    bear = Animal("bear", (0.45, 0.15, 0.3), ctx, M, kind="bear", scale=0.72, blink_off=1.4)
+    bear.root.parent = boat_root
+    boy.hold_win = [(-1, ctx.dur + 1)]
+    for i, (x, y) in enumerate(((-2.2, 4.5), (-2.9, 5.3), (2.6, 7.0))):
+        d = Animal(f"duck{i}", (x, y, -0.1), ctx, M, kind="duck", scale=0.45, sings=False, blink_off=0.3 * i, rot_z=math.radians(-160))
+        d.walk_path(0, ctx.dur, V(x, y, -0.1), V(x, y + 3.0, -0.1))
+    for i, c in enumerate(((1, 0.5, 0.8), (0.6, 0.7, 1.0), (1.0, 0.85, 0.3))):
+        kit.butterfly(f"fly{i}", (1.6 * (i - 1), 2.5 + 0.6 * i, 1.6 + 0.2 * i), c, ctx, phase=i * 2.0)
+
+    @ctx.on
+    def _row(f, t):
+        key(boat_root, f, location=(0.1 * math.sin(t * 0.7), 2.5 + 0.35 * t, 0.04 * math.sin(t * 2.1)))
+        key(boat_root, f, rotation_euler=(math.radians(2 * math.sin(t * 1.7)), math.radians(3 * math.sin(t * 1.3)), 0))
+        ph = t * 2 * math.pi / (2 * ctx.beat)
+        for lock, sx in oars:
+            key(lock, f, rotation_euler=(math.radians(25 * math.sin(ph)), math.radians(-sx * (8 + 12 * math.cos(ph))), 0))
+
+    def follow(lens, off0, tgt0, off1, tgt1, t0, t1):
+        y0, y1 = 2.5 + 0.35 * t0, 2.5 + 0.35 * t1
+        return (lens, V(*off0) + V(0, y0, 0), V(*tgt0) + V(0, y0, 0), V(*off1) + V(0, y1, 0), V(*tgt1) + V(0, y1, 0))
+
+    L = ctx.line
+    return {
+        "intro": [follow(28, (0.5, -5.5, 2.2), (0, 2.5, 0.8), (0.3, -4.5, 2.0), (0, 2.5, 0.8), 0, L(0))],
+        "boat": [
+            follow(32, (0.8, -3.4, 1.2), (0, 0.4, 0.9), (0.4, -2.9, 1.1), (0, 0.4, 0.9), L(0), L(1)),
+            follow(32, (-0.9, -3.2, 1.3), (0, 0.4, 0.9), (-0.5, -2.8, 1.15), (0, 0.4, 0.9), L(4), L(5)),
+        ],
+        "stream": [
+            follow(26, (3.5, -3.0, 3.0), (0, 2.0, 0.4), (4.0, -1.0, 3.2), (0, 2.0, 0.4), L(1), L(2)),
+            follow(26, (-3.5, -3.0, 3.0), (0, 2.0, 0.4), (-4.0, -1.0, 3.2), (0, 2.0, 0.4), L(5), L(6)),
+        ],
+        "merry": [
+            follow(32, (0.3, -3.3, 1.4), (0, 0.3, 1.0), (0.0, -3.0, 1.35), (0, 0.3, 1.0), L(2), L(3)),
+            follow(32, (-0.4, -3.3, 1.5), (0, 0.3, 1.0), (0.1, -3.0, 1.4), (0, 0.3, 1.0), L(6), L(7)),
+        ],
+        "dream": [
+            follow(24, (0.0, -6.0, 1.0), (0, 8.0, 2.4), (0.0, -6.5, 1.4), (0, 8.0, 3.0), L(3), L(4)),
+            follow(24, (0.0, -6.0, 1.0), (0, 8.0, 2.4), (0.0, -7.0, 1.6), (0, 8.0, 3.0), L(7), ctx.dur),
+        ],
+    }
+
+
+# ------------------------------------------------------------------ hot cross buns
+
+
+def _buns(name, loc, ctx, M, n=6, faces=True, scale=1.0, parent=None):
+    root = kit.empty(name, loc, parent=parent)
+    tray = kit.mat("tray", (0.75, 0.75, 0.78), 0.3, metal=0.8)
+    kit.box(f"{name}_tray", (0, 0, 0.02), (1.3 * scale, 0.9 * scale, 0.04), tray, parent=root, bevel=0.02)
+    bun_m = kit.mat("bun", (0.85, 0.5, 0.2), 0.45, coat=0.5, sss=0.1)
+    icing = kit.mat("icing", (0.98, 0.95, 0.88), 0.4)
+    k = 0
+    cols, rows = (3, 2) if n == 6 else (2, 1)
+    buns = []
+    for r in range(rows):
+        for c in range(cols):
+            x = (c - (cols - 1) / 2) * 0.4 * scale
+            y = (r - (rows - 1) / 2) * 0.38 * scale
+            b = kit.sphere(f"{name}_b{k}", (x, y, 0.1 * scale), 1.0, bun_m, parent=root, radius=0.17 * scale, seg=24, rings=12)
+            b.scale = (1, 1, 0.75)
+            for rz in (0, 90):
+                kit.box(f"{name}_c{k}{rz}", (0, 0, 0.158 * scale), (0.26 * scale, 0.045 * scale, 0.05 * scale), icing, parent=b,
+                        rot=(0, 0, math.radians(rz)), bevel=0.01)
+            if faces and r == 0:
+                fc = kit.Face(b, kit.sphere_front(0.17 * scale), M, 0.055 * scale, 0.0, (0.022 * scale, 0.03 * scale), -0.06 * scale,
+                              0.035 * scale, cheek=(0.09 * scale, -0.035 * scale), cheek_size=0.025 * scale, smile=0.015 * scale,
+                              line=0.006 * scale, name=f"{name}_f{k}")
+                buns.append((b, fc, k))
+            k += 1
+
+    @ctx.on
+    def _anim(f, t):
+        for b, fc, k2 in buns:
+            fc.animate(f, t, ctx.sing(t) * 0.6, 0.7 * k2)
+            key(b, f, location=(b.location.x, b.location.y, 0.1 * scale + 0.03 * ctx.pulse(t + 0.15 * k2) * scale))
+
+    return root
+
+
+def hot_cross_buns(ctx, M, variant=None):
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.25, 0.55, 0.2))
+    kit.clouds(ctx, ((-5, 20, 8, 1.4), (4, 22, 9.5, 1.7)), color=(1, 1, 1), glow=(1, 0.9, 0.9), strength=0.2)
+    gz = land.z(0, 3)
+    for i, (x, y, w, r) in enumerate(((-4.5, 8, (0.98, 0.88, 0.7), (0.8, 0.3, 0.2)), (-1.2, 9.5, (0.9, 0.95, 1.0), (0.3, 0.5, 0.8)),
+                                      (2.6, 9, (1.0, 0.9, 0.85), (0.85, 0.45, 0.2)), (6, 8, (0.95, 0.98, 0.85), (0.3, 0.6, 0.35)))):
+        kit.house(f"shop{i}", (x, y, land.z(x, y) - 0.1), wall=w, roof=r, size=1.3)
+    # the bakery stall
+    wood = kit.mat("counter", (0.7, 0.45, 0.25), 0.6, coat=0.2)
+    kit.box("counter", (0, 3.0, gz + 0.5), (2.6, 0.9, 1.0), wood, bevel=0.04)
+    kit.box("countertop", (0, 3.0, gz + 1.02), (2.8, 1.0, 0.06), kit.mat("countertop", (0.95, 0.92, 0.85), 0.4), bevel=0.02)
+    for sx in (-1, 1):
+        kit.cylinder(f"pole{sx}", (1.3 * sx, 3.5, gz + 2.1), 0.05, 4.2, wood, seg=12)
+    kit.box("awning", (0, 3.25, gz + 4.15), (3.0, 1.6, 0.08), kit.striped("awning", (1.0, 0.3, 0.35), (1.0, 0.97, 0.92), 8.0),
+            rot=(math.radians(-15), 0, 0))
+    _buns("tray1", (-0.55, 2.8, gz + 1.06), ctx, M)
+    baker = Adult("baker", (0.55, 3.9, gz), ctx, M, outfit=(0.97, 0.97, 0.97), hat="chef", apron=(0.98, 0.98, 1.0), hair="short",
+                  hair_col=(0.2, 0.12, 0.08))
+    held = _buns("tray2", (0, -0.55, 0.95), ctx, M, n=2, scale=0.8, parent=baker.root)
+    _appear(ctx, held, ctx.line(1) - 0.3)
+    baker.hold_win = [(ctx.line(1) - 0.4, ctx.dur + 1)]
+    baker.wave_win = []
+    # the children at a little table
+    kit.cylinder("table", (3.6, 1.6, gz + 0.55), 0.7, 0.06, kit.mat("tablecloth", (0.98, 0.9, 0.95), 0.6), seg=32)
+    kit.cylinder("tleg", (3.6, 1.6, gz + 0.27), 0.08, 0.55, wood, seg=12)
+    girl = Child("girl", (3.0, 1.9, gz), ctx, M, outfit=(0.95, 0.45, 0.65), dots=(1, 1, 1), hair="buns", dress=True, scale=0.9,
+                 rot_z=math.radians(25), blink_off=0.9)
+    boy = Child("boy", (4.2, 1.9, gz), ctx, M, outfit=(0.3, 0.7, 0.4), dots=None, hair="short", scale=0.9, rot_z=math.radians(-25),
+                blink_off=0.2)
+    _buns("plate", (3.6, 1.6, gz + 0.6), ctx, M, n=2, scale=0.7)
+    girl.hold_win = [(ctx.line(2) + 0.2, ctx.line(2) + 1.6)]
+    boy.hold_win = [(ctx.line(2) + 1.8, ctx.line(3) - 0.2)]
+    girl.wave_win = [(ctx.line(3) + 1.5, ctx.dur + 1, 1)]
+    boy.wave_win = [(ctx.line(3) + 1.7, ctx.dur + 1, 0)]
+    return {
+        "intro": [(26, (0.6, -5.5, 2.2 + gz), (0.6, 4.0, 1.4 + gz), (0.4, -4.6, 2.0 + gz), (0.6, 4.0, 1.4 + gz))],
+        "buns": [(34, (-0.4, 0.9, 1.9 + gz), (-0.55, 2.8, 1.05 + gz), (-0.5, 1.3, 1.75 + gz), (-0.55, 2.8, 1.05 + gz))],
+        "baker": [
+            (28, (0.4, -1.6, 2.4 + gz), (0.45, 3.8, 2.2 + gz), (0.6, -1.0, 2.4 + gz), (0.5, 3.8, 2.2 + gz)),
+            (26, (-0.6, -1.9, 2.5 + gz), (0.35, 3.8, 2.1 + gz), (-0.2, -1.3, 2.45 + gz), (0.4, 3.8, 2.15 + gz)),
+        ],
+        "children": [(30, (3.6, -1.6, 1.6 + gz), (3.6, 1.8, 1.0 + gz), (3.6, -1.1, 1.5 + gz), (3.6, 1.8, 1.0 + gz))],
+        "end": [(26, (1.2, -5.5, 2.4 + gz), (1.5, 3.0, 1.3 + gz), (1.2, -6.0, 2.5 + gz), (1.5, 3.0, 1.3 + gz))],
+    }
+
+
+# ------------------------------------------------------------------ london bridge
+
+
+def london_bridge(ctx, M, variant=None):
+    kit.day_look()
+    kit.water("river", (0, 14, -0.05), (5.0, 40), ctx)
+    bank = kit.mat("grass", (0.12, 0.48, 0.14), 0.9, sheen=0.5)
+    for sx in (-1, 1):
+        kit.sphere(f"bank{sx}", (sx * 10.5, 14, -9.4), (8.0, 30.0, 9.7), bank, seg=64, rings=32)
+    kit.clouds(ctx, ((-5, 22, 8, 1.5), (4, 24, 9.5, 1.8)), color=(1, 1, 1), glow=(0.9, 0.95, 1), strength=0.15)
+    for i, (x, y, w, r) in enumerate(((-5.5, 12, (0.95, 0.88, 0.75), (0.3, 0.35, 0.6)), (-7.5, 15, (0.9, 0.8, 0.7), (0.7, 0.25, 0.2)),
+                                      (5.8, 12.5, (0.98, 0.95, 0.88), (0.25, 0.5, 0.3)), (7.8, 16, (0.92, 0.85, 0.8), (0.75, 0.3, 0.3)))):
+        kit.house(f"city{i}", (x, y, 0.25), wall=w, roof=r, size=1.4)
+    stone = kit.mat("stone", (0.82, 0.75, 0.62), 0.8)
+    dark = kit.mat("archdark", (0.1, 0.1, 0.15), 0.9)
+    by = 6.0
+    kit.box("deck", (0, by, 1.45), (7.6, 1.2, 0.5), stone, bevel=0.03)
+    for i, x in enumerate((-2.4, 0.0, 2.4)):
+        kit.box(f"pier{i}", (x, by, 0.6), (0.55, 1.1, 1.4), stone, bevel=0.03)
+    for i, x in enumerate((-1.2, 1.2)):
+        kit.cylinder(f"arch{i}", (x, by - 0.61, 0.35), 0.85, 0.02, dark, rot=(math.radians(90), 0, 0), seg=32)
+    for sx in (-1, 1):
+        kit.box(f"tower{sx}", (2.4 * sx, by, 2.6), (0.8, 1.05, 2.2), stone, bevel=0.03)
+        kit.cylinder(f"spire{sx}", (2.4 * sx, by, 4.1), 0.62, 0.9, kit.mat("spire", (0.3, 0.45, 0.75), 0.4), seg=4, r2=0.0,
+                     smooth_shade=False, rot=(0, 0, math.radians(45)))
+        kit.box(f"towerwin{sx}", (2.4 * sx, by - 0.53, 2.8), (0.28, 0.02, 0.5), dark)
+        kit.box(f"towerwin2{sx}", (2.4 * sx, by - 0.53, 2.1), (0.28, 0.02, 0.3), dark)
+    bricks = []
+    for i in range(10):
+        x = -1.9 + i * 0.42
+        b = kit.box(f"brick{i}", (x, by - 0.45, 1.82), (0.36, 0.22, 0.2), kit.mat("brick", (0.8, 0.36, 0.25), 0.7), bevel=0.02)
+        bricks.append((b, x, ctx.rnd.uniform(0, 1)))
+    bars = []
+    for i in range(3):
+        bar = kit.cylinder(f"bar{i}", (-1.2 + 1.2 * i, by - 0.3, 1.75), 0.07, 1.6,
+                           kit.mat("iron", (0.55, 0.58, 0.65), 0.3, metal=0.9), rot=(0, math.radians(90), 0), seg=16)
+        bars.append(bar)
+    fall_a, fall_b = ctx.line(0), ctx.line(2)
+    build_a, build_b = ctx.line(4), ctx.line(7)
+
+    @ctx.on
+    def _bricks(f, t):
+        for k, (b, x, r) in enumerate(bricks):
+            wob = math.radians(10 * math.sin(t * 9 + k)) * window(t, fall_a, build_a, 0.3)
+            fall = smooth((t - (fall_b - 1.2 + r * 2.0)) / 0.7) if k % 2 == 0 else 0.0
+            back = smooth((t - (build_a + 0.5 + k * 0.35)) / 0.5)
+            p = fall * (1 - back)
+            key(b, f, location=(x, by - 0.45 - 0.6 * p, 1.82 - 1.95 * p))
+            key(b, f, rotation_euler=(p * 1.2, wob + p * 0.6, 0))
+        for i, bar in enumerate(bars):
+            g = smooth((t - (build_a + 1.0 + 1.6 * i)) / 0.5)
+            key(bar, f, scale=(max(g, 0.001),) * 3)
+            key(bar, f, location=(-1.2 + 1.2 * i, by - 0.65, 1.75 + 0.8 * (1 - g)))
+
+    lady = Adult("lady", (-3.9, 4.0, 0.3), ctx, M, outfit=(1.0, 0.55, 0.7), hat="lady", hair="buns", dress=True, hair_col=(0.5, 0.3, 0.15),
+                 rot_z=math.radians(15), blink_off=0.8)
+    lady.wave_win = [(ctx.line(3) - 0.2, ctx.line(4) - 0.3, 1), (ctx.line(7) - 0.2, ctx.dur + 1, 1)]
+    k1 = Child("kid1", (3.6, 4.2, 0.3), ctx, M, outfit=(0.2, 0.55, 0.95), dots=None, hair="short", hat="hardhat", rot_z=math.radians(-20),
+               blink_off=0.3)
+    k2 = Child("kid2", (4.5, 4.6, 0.3), ctx, M, outfit=(0.95, 0.4, 0.3), dots=None, hair="buns", hat="hardhat", rot_z=math.radians(-25),
+               blink_off=1.2)
+    for k in (k1, k2):
+        k.hold_win = [(build_a, build_b)]
+        k.wave_win = [(build_b + 0.5, ctx.dur + 1, 0)]
+    for i, (x, y) in enumerate(((-0.8, 3.0), (0.7, 3.5), (1.6, 2.6))):
+        d = Animal(f"duck{i}", (x, y, -0.1), ctx, M, kind="duck", scale=0.45, sings=False, blink_off=0.4 * i, rot_z=math.radians(170))
+        d.walk_path(0, ctx.dur, V(x, y, -0.1), V(x + 0.6 * (1 if i % 2 else -1), y + 1.2, -0.1))
+    return {
+        "intro": [(24, (0.4, -5.5, 2.0), (0, by, 2.2), (0.2, -4.6, 2.0), (0, by, 2.3))],
+        "bridge": [
+            (28, (-1.2, -2.2, 2.0), (0, by, 2.0), (-0.6, -1.6, 2.1), (0, by, 2.1)),
+            (28, (1.4, -2.0, 2.4), (0, by, 2.0), (0.8, -1.4, 2.3), (0, by, 2.1)),
+        ],
+        "falling": [(32, (0.3, 1.4, 1.9), (0, by, 1.6), (0.0, 2.0, 2.0), (0, by, 1.6))],
+        "lady": [
+            (28, (-2.9, -0.6, 2.5), (-3.9, 4.0, 2.0), (-3.3, -0.1, 2.5), (-3.9, 4.0, 2.0)),
+            (28, (-2.5, -0.6, 2.6), (-3.9, 4.0, 2.0), (-3.2, -0.2, 2.5), (-3.9, 4.0, 2.0)),
+        ],
+        "build": [(26, (1.3, -1.4, 2.2), (2.8, 5.0, 1.6), (0.9, -0.8, 2.3), (2.4, 5.0, 1.7))],
+        "end": [(22, (0.0, -6.0, 2.4), (0, by, 2.0), (0.0, -6.6, 2.6), (0, by, 2.1))],
+    }
+
+
+# ------------------------------------------------------------------ old macdonald
+
+
+def old_macdonald(ctx, M, variant="cow"):
+    kit.day_look()
+    land = Land(center=(0, 3, -24.5), radius=25)
+    kit.clouds(ctx, ((-5, 20, 8, 1.4), (4, 22, 9.5, 1.7), (9.5, 24, 7, 1.3)), color=(1, 1, 1), glow=(0.9, 0.95, 1), strength=0.15)
+    kit.barn("barn", (-2.6, 7.0, land.z(-2.6, 7.0) - 0.05), size=1.2, rot_z=math.radians(12))
+    kit.fence("fence1", (0.8, 5.6), (6.0, 5.2), 8, land)
+    kit.fence("fence2", (-6.5, 4.8), (-4.2, 5.6), 4, land)
+    for i, (x, y, s) in enumerate(((4.8, 9, 1.4), (-6.8, 9.5, 1.6), (7.6, 6.5, 1.2))):
+        kit.tree(f"tree{i}", (x, y, land.z(x, y)), s)
+    kit.flowers(land, ctx, n=50, area_xy=(-5, 6, -1, 5), avoid=((-0.9, 2.5, 0.8), (1.0, 2.4, 1.2)), glow=0.2)
+    gz = land.z(0, 2.5)
+    farmer = Adult("farmer", (-0.95, 2.5, land.z(-0.95, 2.5)), ctx, M, outfit=(0.25, 0.42, 0.85), hat="straw", beard=True, hair="short",
+                   hair_col=(0.9, 0.9, 0.9), rot_z=math.radians(12))
+    farmer.wave_win = [(ctx.line(0) - 0.2, ctx.line(1) + 1.0, 1), (ctx.line(6) - 0.2, ctx.dur + 1, 1)]
+    scale = {"cow": 0.85, "pig": 0.95, "duck": 0.95, "sheep": 0.9, "horse": 0.75}[variant]
+    kind = variant
+    wool = (0.97, 0.97, 1.0)
+    animal = Animal(variant, (1.05, 2.4, land.z(1.05, 2.4)), ctx, M, kind=kind, wool=wool, scale=scale, rot_z=math.radians(-30))
+    animal.sound_win = [(ctx.line(4), ctx.line(6))]
+    notes = []
+    cols = ((1, 0.5, 0.7), (0.5, 0.7, 1.0), (1.0, 0.8, 0.2), (0.6, 0.9, 0.5), (0.8, 0.6, 1.0))
+    for i in range(6):
+        notes.append((kit.music_note(f"note{i}", (0, 0, 0), cols[i % len(cols)]), ctx.rnd.uniform(0, 3), ctx.rnd.uniform(-0.9, 0.9)))
+    head_h = {"cow": 1.45, "pig": 0.95, "duck": 1.1, "sheep": 1.1, "horse": 1.9}[variant] * scale
+    snd_a, snd_b = ctx.line(4), ctx.line(6)
+
+    @ctx.on
+    def _notes(f, t):
+        g = window(t, snd_a, snd_b - 0.2, 0.4)
+        for n, ph, dx in notes:
+            u = (t * 0.6 + ph) % 1.8
+            key(n, f, location=(1.05 + dx + 0.15 * math.sin(t * 3 + ph), 2.2, gz + head_h + 0.2 + u))
+            key(n, f, scale=(max(0.001, g * min(1, u * 3) * (1 - smooth((u - 1.4) / 0.4)) * 0.9),) * 3)
+            key(n, f, rotation_euler=(0, math.radians(15 * math.sin(t * 2 + ph)), 0))
+
+    hz = gz + head_h
+    return {
+        "intro": [(26, (0.2, -6.5, 2.4 + gz), (0, 4.5, 1.6 + gz), (0.1, -5.4, 2.2 + gz), (0, 4.5, 1.6 + gz))],
+        "farm": [
+            (28, (-0.2, -2.6, 2.2 + gz), (-1.2, 4.0, 1.8 + gz), (-0.6, -2.0, 2.1 + gz), (-1.4, 4.0, 1.8 + gz)),
+            (28, (-1.8, -2.4, 2.2 + gz), (-1.0, 4.0, 1.8 + gz), (-1.2, -2.0, 2.1 + gz), (-1.0, 4.0, 1.8 + gz)),
+        ],
+        "animal": [(28, (0.6, -3.8, hz + 0.3), (0.1, 2.5, hz - 0.5), (0.3, -3.3, hz + 0.3), (0.1, 2.5, hz - 0.5))],
+        "sound": [(34, (1.3, -1.5, hz + 0.2), (1.05, 2.4, hz + 0.1), (1.0, -1.1, hz + 0.25), (1.05, 2.4, hz + 0.15))],
+        "end": [(26, (0.0, -6.5, 2.4 + gz), (0, 4.5, 1.6 + gz), (0.2, -7.0, 2.6 + gz), (0, 4.5, 1.7 + gz))],
+    }
+
+
+SETS = {
+    "twinkle": (twinkle, None),
+    "baa-baa": (baa_baa, None),
+    "mary-lamb": (mary_lamb, None),
+    "row-boat": (row_boat, None),
+    "hot-cross-buns": (hot_cross_buns, None),
+    "london-bridge": (london_bridge, None),
+}
+for _a in ("cow", "pig", "duck", "sheep", "horse"):
+    SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

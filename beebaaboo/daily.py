@@ -7,6 +7,7 @@ import argparse
 import datetime as dt
 import os
 import random
+import subprocess
 import sys
 import time
 
@@ -14,6 +15,7 @@ import soundfile as sf
 
 from . import music, scenes, singer, telegram, video, youtube
 from .rhymes import RHYMES, by_id, parse, splits_word
+from .threed import RHYMES_3D
 
 INTRO_BEATS, TAIL_BEATS = 4, 4
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -23,20 +25,22 @@ def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def pick(day):
-    order = list(RHYMES)
+def pick(day, style="2d"):
+    order = list(RHYMES) if style == "2d" else [by_id(r) for r in RHYMES_3D]
     random.Random(2026).shuffle(order)
     return order[day.toordinal() % len(order)]
 
 
-def youtube_text(rhyme):
+def youtube_text(rhyme, style="2d"):
     title = rhyme["title"].split(" (")[0]
-    yt_title = f"{title} | Nursery Rhymes for Kids | Bee Baa Boo #shorts"
+    yt_title = f"{title}{' 3D' if style == '3d' else ''} | Nursery Rhymes for Kids | Bee Baa Boo #shorts"
     desc = (
         f"Sing along to {title} with Bee Baa Boo! The words light up as they are sung, so little ones can "
         f"follow along.\n\n#nurseryrhymes #kidssongs #singalong #shorts"
     )
     tags = "nursery rhymes, kids songs, sing along, toddler songs, " + title.lower()
+    if style == "3d":
+        tags += ", 3d animation, 3d cartoon"
     return yt_title, desc, tags
 
 
@@ -57,7 +61,13 @@ def word_groups(notes):
     return out
 
 
-def make(rhyme, day, outdir):
+def render_3d(rhyme, frames_dir, fps):
+    """Renders the 3D frames in a separate Blender (bpy) process."""
+    cmd = [sys.executable, "-m", "beebaaboo.threed.render", "--rhyme", rhyme["id"], "--out", frames_dir, "--fps", str(fps)]
+    subprocess.run(cmd, check=True)  # noqa: S603 - fixed arguments
+
+
+def make(rhyme, day, outdir, style="2d"):
     os.makedirs(outdir, exist_ok=True)
     seed = int(day.strftime("%Y%m%d"))
     notes, total = parse(rhyme)
@@ -79,6 +89,20 @@ def make(rhyme, day, outdir):
     sf.write(raw, music.mix(tr, secs, lead), music.SR, subtype="FLOAT")
     wav = os.path.join(outdir, "audio.wav")
     music.master(raw, wav)
+    if style == "3d":
+        from .video3d import Renderer3D
+
+        fps3d = int(os.environ.get("FPS3D", 24))
+        frames = os.path.join(outdir, "frames3d")
+        log("rendering 3D frames")
+        render_3d(rhyme, frames, fps3d)
+        rend = Renderer3D(frames, fps3d, rhyme, notes, total, INTRO_BEATS, TAIL_BEATS, {}, seed, gaps)
+        for k, tt in enumerate((t0 + 2 * beat, rend.song_end - 6 * beat)):
+            rend.frame(int(tt * video.FPS)).save(os.path.join(outdir, f"scene-3d-{k}.jpg"), quality=90)
+        log("putting lyrics on and encoding")
+        out = os.path.join(outdir, f"{day.isoformat()}-{rhyme['id']}-3d.mp4")
+        rend.encode(wav, out, log)
+        return out
     log("drawing scenes")
     drawn = scenes.build(rhyme, seed, log)
     rend = video.Renderer(rhyme, notes, total, INTRO_BEATS, TAIL_BEATS, drawn, seed, gaps)
@@ -96,12 +120,15 @@ def main(argv=None):
     ap.add_argument("--date", default=None)
     ap.add_argument("--out", default="out")
     ap.add_argument("--no-send", action="store_true")
+    ap.add_argument("--style", choices=("2d", "3d"), default=os.environ.get("STYLE", "").strip().lower() or "2d")
     a = ap.parse_args(argv)
     day = dt.date.fromisoformat(a.date) if a.date else dt.datetime.now(IST).date()
-    rhyme = by_id(a.rhyme) if a.rhyme else pick(day)
-    path = make(rhyme, day, a.out)
+    rhyme = by_id(a.rhyme) if a.rhyme else pick(day, a.style)
+    if a.style == "3d" and rhyme["id"] not in RHYMES_3D:
+        raise SystemExit(f"{rhyme['id']} has no 3D version yet")
+    path = make(rhyme, day, a.out, a.style)
     log(f"made {path} ({os.path.getsize(path) / 1e6:.1f} MB)")
-    yt_title, desc, tags = youtube_text(rhyme)
+    yt_title, desc, tags = youtube_text(rhyme, a.style)
     caption = f"Today's Bee Baa Boo video: {rhyme['title']}. Please check it before uploading."
     details = f"YouTube title:\n{yt_title}\n\nDescription:\n{desc}\n\nTags:\n{tags}\n\nAudience: Yes, it's made for kids."
     if a.no_send:

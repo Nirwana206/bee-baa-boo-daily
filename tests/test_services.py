@@ -106,7 +106,7 @@ def test_daily_still_sends_telegram_when_youtube_fails(monkeypatch, tmp_path):
     vid = tmp_path / "v.mp4"
     vid.write_bytes(b"\x00" * 10)
     sent = {}
-    monkeypatch.setattr(daily, "make", lambda rhyme, day, out: str(vid))
+    monkeypatch.setattr(daily, "make", lambda rhyme, day, out, style="2d": str(vid))
     monkeypatch.setattr(daily.youtube, "configured", lambda: True)
 
     def boom(*a, **k):
