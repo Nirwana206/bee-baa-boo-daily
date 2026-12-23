@@ -36,3 +36,16 @@ def test_harmony_twinkle_starts_and_ends_home():
     assert ch[0][2] == "I" and ch[-1][2] == "I"
     assert {c for _, _, c in ch} <= {"I", "IV", "V", "vi"}
     assert sum(ln for _, ln, _ in ch) == pytest.approx(total)
+
+
+def test_split_words_show_whole_and_sing_as_one():
+    from beebaaboo.daily import word_groups
+    from beebaaboo.rhymes import shown
+
+    assert shown("a-") == "a" and shown("Twin-") == "Twin" and shown("E-") == "E-" and shown("high,") == "high,"
+    notes, _ = parse(by_id("twinkle"))
+    groups = word_groups(notes)
+    above = [i for i, n in enumerate(notes) if n["text"] in ("a-", "bove")]
+    assert [groups[i] for i in above] == [(("ə", "bˈʌv"), 0), (("ə", "bˈʌv"), 1)]
+    cow = parse(by_id("old-macdonald-cow"))[0]
+    assert not any(n["text"] in ("E-", "I-") for i, n in enumerate(cow) if i in word_groups(cow))

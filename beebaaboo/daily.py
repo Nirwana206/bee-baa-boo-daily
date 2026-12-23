@@ -13,7 +13,7 @@ import time
 import soundfile as sf
 
 from . import music, scenes, singer, telegram, video
-from .rhymes import RHYMES, by_id, parse
+from .rhymes import RHYMES, by_id, parse, splits_word
 
 INTRO_BEATS, TAIL_BEATS = 4, 4
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -40,12 +40,30 @@ def youtube_text(rhyme):
     return yt_title, desc, tags
 
 
+def word_groups(notes):
+    """Map note index -> (phonemes of each syllable in its word, syllable number) for words split with "-"."""
+    out, cur = {}, []
+    for i, n in enumerate(notes):
+        if n["pitch"] == "R":
+            cur = []
+            continue
+        cur.append(i)
+        if not splits_word(n["text"]):
+            if len(cur) > 1:
+                phs = tuple(notes[j]["ph"] for j in cur)
+                for k, j in enumerate(cur):
+                    out[j] = (phs, k)
+            cur = []
+    return out
+
+
 def make(rhyme, day, outdir):
     os.makedirs(outdir, exist_ok=True)
     seed = int(day.strftime("%Y%m%d"))
     notes, total = parse(rhyme)
     beat = 60 / rhyme["bpm"]
     t0 = INTRO_BEATS * beat
+    words = word_groups(notes)
     syl, gaps = [], []
     for i, n in enumerate(notes):
         nxt = notes[i + 1] if i + 1 < len(notes) else None
@@ -53,13 +71,14 @@ def make(rhyme, day, outdir):
         gaps.append(gap)
         if n["pitch"] == "R":
             continue
-        syl.append((n["ph"], t0 + n["start"] * beat, n["beats"] * beat * gap, music.freq(n["pitch"])))
+        syl.append((words.get(i, n["ph"]), t0 + n["start"] * beat, n["beats"] * beat * gap, music.freq(n["pitch"])))
     log(f"singing {rhyme['title']} ({len(syl)} notes)")
     lead = singer.sing(syl, voice="af_heart", formant=1.07)
-    dbl = singer.sing([(p, s + 0.012, d, h * 1.0035) for p, s, d, h in syl], voice="af_bella", formant=1.05)
     tr, secs = music.backing(rhyme, notes, total, INTRO_BEATS, TAIL_BEATS)
+    raw = os.path.join(outdir, "audio-mix.wav")
+    sf.write(raw, music.mix(tr, secs, lead), music.SR, subtype="FLOAT")
     wav = os.path.join(outdir, "audio.wav")
-    sf.write(wav, music.mix(tr, secs, lead, dbl), music.SR, subtype="PCM_16")
+    music.master(raw, wav)
     log("drawing scenes")
     drawn = scenes.build(rhyme, seed, log)
     rend = video.Renderer(rhyme, notes, total, INTRO_BEATS, TAIL_BEATS, drawn, seed, gaps)

@@ -1,9 +1,12 @@
 """Backing music and the final mix, all synthesized in numpy."""
 
+import json
 import math
+import shutil
+import subprocess
 
 import numpy as np
-from scipy.signal import fftconvolve, resample_poly
+from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
 
 SR = 44100
 NOTE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -110,7 +113,7 @@ def backing(rhyme, notes, total_beats, intro_beats, tail_beats):
     for st, ln, ch in harmonize(notes, rhyme["key"], rhyme["window"], total_beats):
         chord = KEYS[rhyme["key"]][ch]
         s = t0 + st * beat
-        tr.add(s, piano(freq(chord[0]) / 2, ln * beat + 0.3, 0.11))
+        tr.add(s, piano(freq(chord[0]) / 2, ln * beat + 0.3, 0.07))
         for j, c in enumerate(chord):
             tr.add(s, pad(freq(c), ln * beat + 0.2, 0.024), pan=-0.5 + j * 0.5)
             if ln >= 1.5:
@@ -125,23 +128,60 @@ def backing(rhyme, notes, total_beats, intro_beats, tail_beats):
     return tr, secs
 
 
-def mix(tr, secs, lead24, dbl24):
-    lead = resample_poly(lead24, 147, 80)
-    dbl = resample_poly(dbl24, 147, 80)
+def _active_rms(x):
+    frames = x[: len(x) // 1024 * 1024].reshape(-1, 1024)
+    r = np.sqrt((frames**2).mean(1))
+    loud = r[r > r.max() * 0.1]
+    return float(np.sqrt((loud**2).mean())) if len(loud) else 1e-9
+
+
+def mix(tr, secs, lead24, dbl24=None):
+    """Mix in float with headroom; no saturation. Loudness and peak limiting happen in master()."""
+    lead = sosfilt(butter(2, 140, "highpass", fs=SR, output="sos"), resample_poly(lead24, 147, 80))
     n = tr.n
-    vox = np.zeros(n)
-    vox[: min(len(lead), n)] += lead[:n] * 0.72
-    vl, vr = vox.copy(), vox.copy()
-    vl[: min(len(dbl), n)] += dbl[:n] * 0.26
-    vr[: min(len(dbl), n)] += np.roll(dbl[:n], int(0.009 * SR))[: min(len(dbl), n)] * 0.2
+    vl = np.zeros(n)
+    vl[: min(len(lead), n)] = lead[:n]
+    vr = vl.copy()
+    if dbl24 is not None:
+        dbl = resample_poly(dbl24, 147, 80)[:n]
+        vl[: len(dbl)] += dbl * 0.25
+        vr[: len(dbl)] += np.roll(dbl, int(0.025 * SR)) * 0.2
+    music = (tr.L + tr.R) / 2
+    g = _active_rms(vl) / max(_active_rms(music), 1e-9) * 10 ** (-7 / 20)  # music sits 7 dB under the voice
+    L, R = tr.L * g, tr.R * g
     rng = np.random.default_rng(7)
-    t = np.arange(int(1.6 * SR)) / SR
-    ir = np.convolve(rng.standard_normal(len(t)) * np.exp(-t / 0.38), np.ones(8) / 8, mode="same")
+    t = np.arange(int(1.4 * SR)) / SR
+    ir = np.convolve(rng.standard_normal(len(t)) * np.exp(-t / 0.3), np.ones(16) / 16, mode="same")
+    ir = sosfilt(butter(2, [200, 6000], "bandpass", fs=SR, output="sos"), ir)
     ir /= np.sqrt(np.sum(ir**2))
-    rev = fftconvolve((vl + vr) / 2 * 0.17 + (tr.L + tr.R) / 2 * 0.06, ir)[:n]
-    L = tr.L * 0.9 + vl + rev
-    R = tr.R * 0.9 + vr + np.roll(rev, int(0.011 * SR))
+    rev = fftconvolve((vl + vr) / 2 * 0.12 + (L + R) / 2 * 0.05, ir)[:n]
+    L = L + vl + rev
+    R = R + vr + np.roll(rev, int(0.011 * SR))
     out = np.stack([L, R], 1)[: int(SR * secs)]
+    out = sosfilt(butter(2, 35, "highpass", fs=SR, output="sos"), out, axis=0)
     fade = int(SR * 0.8)
     out[-fade:] *= np.linspace(1, 0, fade)[:, None]
-    return np.tanh(out / np.max(np.abs(out)) * 1.25) / np.tanh(1.25) * 0.93
+    return out / (np.max(np.abs(out)) + 1e-9) * 0.5
+
+
+def master(src, dst, lufs=-16.0, tp=-1.5):
+    """Two-pass loudness normalisation with a true-peak ceiling, at 48 kHz."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg is not installed")
+    spec = f"loudnorm=I={lufs}:TP={tp}:LRA=11"
+    first = subprocess.run(  # noqa: S603 - fixed arguments
+        [ffmpeg, "-hide_banner", "-nostats", "-i", src, "-af", spec + ":print_format=json", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stderr
+    m = json.loads(first[first.rindex("{") : first.rindex("}") + 1])
+    second = (
+        f"{spec}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+        f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
+    )
+    subprocess.run(  # noqa: S603 - fixed arguments
+        [ffmpeg, "-y", "-loglevel", "error", "-i", src, "-af", second, "-ar", "48000", "-c:a", "pcm_s24le", dst],
+        check=True,
+    )

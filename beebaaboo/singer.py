@@ -50,6 +50,26 @@ def _interp(f0, sp, ap, pos):
     return f2, sp2, ap2
 
 
+def _plain(ph):
+    return ph.replace("ˈ", "").replace("ˌ", "")
+
+
+def split_word(phs, voice):
+    """Sing a split word as one word: synthesize it whole, then cut it into its syllables at the energy dips."""
+    f0, sp, ap = analyse(tts("".join(phs), voice))
+    n = len(f0)
+    e = np.convolve(np.log(sp.sum(1) + 1e-16), np.ones(5) / 5, mode="same")
+    w = np.array([max(len(_plain(p)), 1) for p in phs], float)
+    cuts = [0]
+    for j, c in enumerate(np.cumsum(w)[:-1] / w.sum()):
+        guess = int(c * n)
+        span = int(0.4 * n * min(w[j], w[j + 1]) / w.sum())
+        lo, hi = max(cuts[-1] + 2, guess - span), min(n - 2, guess + span)
+        cuts.append(lo + int(np.argmin(e[lo : hi + 1])) if hi > lo else max(guess, cuts[-1] + 1))
+    cuts.append(n)
+    return [(f0[a:b], sp[a:b], ap[a:b]) for a, b in zip(cuts[:-1], cuts[1:])]
+
+
 def fit(f0, sp, ap, n_target):
     """Stretch so the vowel holds; consonants stay near natural speed."""
     n = len(f0)
@@ -74,25 +94,41 @@ def fit(f0, sp, ap, n_target):
 
 
 def sing(syllables, voice="af_heart", formant=1.06, total_frames=None):
-    """syllables: list of (phonemes or None for rest, start_s, dur_s, freq_hz)."""
+    """syllables: list of (phonemes, start_s, dur_s, freq_hz); phonemes may be (word_syllables, index)."""
     if total_frames is None:
         end = max(s + d for _, s, d, _ in syllables)
         total_frames = int(end * 1000 / FP) + 200
     F0 = np.zeros(total_frames)
     SP = None
     AP = None
-    cache = {}
     prev_f = None
+    cache = {}
+    placed = []
     for ph, start, dur, hz in syllables:
+        if isinstance(ph, tuple):  # (phonemes of every syllable in the word, which syllable)
+            phs, k = ph
+            if phs not in cache:
+                cache[phs] = split_word(phs, voice)
+            src = cache[phs][k]
+        else:
+            if ph not in cache:
+                cache[ph] = analyse(tts(ph, voice))
+            src = cache[ph]
+        f0, sp, ap = fit(*src, int(dur * 1000 / FP))
+        v = f0 > 0
+        level = sp[v].sum(1).mean() if v.any() else None
+        placed.append((start, hz, f0, sp, ap, level))
+    levels = [p[5] for p in placed if p[5]]
+    ref = float(np.median(levels)) if levels else 1.0
+    for start, hz, f0, sp, ap, level in placed:
+        if level:  # even out loud and quiet syllables (most of the way, not fully)
+            sp = sp * np.clip((ref / level) ** 0.7, 0.35, 2.5)
         i0 = int(start * 1000 / FP)
-        n = int(dur * 1000 / FP)
-        if ph not in cache:
-            cache[ph] = analyse(tts(ph, voice))
-        f0, sp, ap = fit(*cache[ph], n)
         if SP is None:
             SP = np.tile(sp[:1] * 1e-8, (total_frames, 1))
             AP = np.ones((total_frames, sp.shape[1]))
-        n = len(f0)
+        n = min(len(f0), total_frames - i0)
+        f0, sp, ap = f0[:n], sp[:n], ap[:n]
         tt = np.arange(n) * FP / 1000
         target = np.full(n, hz)
         if prev_f:  # glide in from the previous note
@@ -101,8 +137,7 @@ def sing(syllables, voice="af_heart", formant=1.06, total_frames=None):
         depth = np.clip((tt - 0.22) / 0.3, 0, 1) * 0.022  # ~ +-38 cents
         vib = 1 + depth * np.sin(2 * np.pi * 5.4 * tt)
         jitter = 1 + 0.003 * np.sin(2 * np.pi * 1.3 * tt + start)
-        newf = np.where(f0 > 0, target * vib * jitter, 0)
-        F0[i0 : i0 + n] = newf
+        F0[i0 : i0 + n] = np.where(f0 > 0, target * vib * jitter, 0)
         SP[i0 : i0 + n] = sp
         AP[i0 : i0 + n] = ap
         prev_f = hz
@@ -111,7 +146,9 @@ def sing(syllables, voice="af_heart", formant=1.06, total_frames=None):
     k = np.array([0.25, 0.5, 0.25])
     for j in range(logsp.shape[1]):
         logsp[:, j] = np.convolve(logsp[:, j], k, mode="same")
+        AP[:, j] = np.convolve(AP[:, j], k, mode="same")
     SP = np.exp(logsp)
+    AP = np.clip(AP, 0.0, 1.0)
     if formant != 1.0:  # brighter, younger timbre
         bins = SP.shape[1]
         src = np.clip(np.arange(bins) / formant, 0, bins - 1)

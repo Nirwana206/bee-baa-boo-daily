@@ -8,6 +8,7 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
+from .rhymes import shown
 from .stage import Stage
 
 W, H, FPS = 1080, 1920, 30
@@ -114,7 +115,8 @@ class Renderer:
             widths = []
             for row in rows:
                 widths.append(
-                    sum(f.getlength(n["text"]) for n in row) + sum(0 if n["text"].endswith("-") else 22 for n in row[:-1])
+                    sum(f.getlength(shown(n["text"])) for n in row)
+                    + sum(0 if n["text"].endswith("-") else 22 for n in row[:-1])
                 )
             if max(widths) <= W - 170 or size <= 44:
                 break
@@ -124,7 +126,7 @@ class Renderer:
         for ri, row in enumerate(rows):
             x = (W - widths[ri]) / 2
             for n in row:
-                w = f.getlength(n["text"])
+                w = f.getlength(shown(n["text"]))
                 pos.append((n, x, top + ri * 135, w))
                 x += w + (0 if n["text"].endswith("-") else 22)
         return f, pos
@@ -143,8 +145,8 @@ class Renderer:
             du = n["beats"] * self.beat
             p = float(np.clip((t - st) / min(du, self.beat * 0.9), 0, 1))
             lift = -10 * math.sin(math.pi * p) if 0 < p < 1 else 0
-            d.text((x, y + lift), n["text"], font=f, fill=(255, 255, 255), stroke_width=5, stroke_fill=(40, 20, 80))
-            dh.text((x, y + lift), n["text"], font=f, fill=(255, 215, 70), stroke_width=5, stroke_fill=(120, 40, 60))
+            d.text((x, y + lift), shown(n["text"]), font=f, fill=(255, 255, 255), stroke_width=5, stroke_fill=(40, 20, 80))
+            dh.text((x, y + lift), shown(n["text"]), font=f, fill=(255, 215, 70), stroke_width=5, stroke_fill=(120, 40, 60))
             if p > 0:
                 dc.rectangle([x - 6, y - 20, x + w * p + (6 if p >= 1 else 0), y + 110], fill=255)
             if st <= t < st + du:
@@ -289,6 +291,8 @@ class Renderer:
                 "aac",
                 "-b:a",
                 "192k",
+                "-ar",
+                "48000",
                 "-movflags",
                 "+faststart",
                 "-shortest",

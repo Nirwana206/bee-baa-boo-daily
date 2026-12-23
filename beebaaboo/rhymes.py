@@ -1,7 +1,8 @@
 """Public-domain nursery rhymes with their traditional tunes.
 
 Each line is a string of notes: ``text|phonemes|pitch|beats``.
-- text: the syllable as shown on screen; a trailing "-" joins it to the next syllable.
+- text: the syllable as shown on screen; a trailing "-" joins it to the next syllable of the same word
+  (shown without the hyphen and sung as one word). Spelled-out letters like "E-I-E-I-O" keep their hyphens.
 - phonemes: what the singer sings (Kokoro IPA; ˈ marks the stressed syllable).
 - pitch: note name like C4, or R for a rest.
 - beats: length in quarter-note beats.
@@ -271,6 +272,15 @@ for name, ipa, snd, sipa, desc in ANIMALS:
             ],
         }
     )
+
+
+def splits_word(text):
+    """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
+    return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
+
+
+def shown(text):
+    return text[:-1] if splits_word(text) else text
 
 
 def parse(rhyme):
