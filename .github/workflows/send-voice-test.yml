@@ -1,0 +1,40 @@
+name: Send the voice test to Telegram
+
+# Test branch only. Downloads the saved voice-test files from the CHiAKi test run and sends them to
+# the owner's Telegram. It runs none of the CHiAKi program: only GitHub's download action and curl.
+on:
+  push:
+    branches: [claude/project-thread-hfhu0d]
+    paths: [".github/workflows/send-voice-test.yml"]
+
+permissions:
+  actions: read
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice-test
+          run-id: 51298418858
+          github-token: ${{ github.token }}
+          path: voice-test
+      - name: Send both samples
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
+        run: |
+          ls -la voice-test
+          send() {
+            curl -sS --fail --retry 3 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendAudio" \
+              --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
+              --form-string "title=$2" \
+              --form-string "performer=Bee Baa Boo test" \
+              --form-string "caption=$3" \
+              -F "audio=@$1"
+          }
+          send voice-test/twinkle-chiaki-mix.m4a "Twinkle (CHiAKi voice, with music)" "Test: Twinkle Twinkle Little Star sung by the free CHiAKi voice at 120 bpm, with our music. Not on YouTube."
+          send voice-test/twinkle-chiaki-voice-only.m4a "Twinkle (CHiAKi voice only)" "Test: the same song, just the singing."
+          echo "sent"
