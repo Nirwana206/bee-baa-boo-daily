@@ -1,0 +1,59 @@
+name: Upload a finished video
+
+# Run by hand from the Actions tab. Takes an .mp4 attached to a GitHub release of this repo
+# (for example the 3D Twinkle sample) and uploads it to YouTube as private, made for kids.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release tag that has the video attached"
+        required: true
+        default: "3d-samples"
+      file:
+        description: "Name of the .mp4 attached to that release"
+        required: true
+        default: "bee-baa-boo-3d-twinkle-sample.mp4"
+      rhyme:
+        description: "Rhyme id, for the title and tags"
+        required: true
+        default: "twinkle"
+      label:
+        description: "Extra word in the title, e.g. 3D (can be blank)"
+        required: false
+        default: "3D"
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Download the video from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+          FILE: ${{ inputs.file }}
+        run: |
+          case "$FILE" in *.mp4) ;; *) echo "The file must be an .mp4"; exit 1;; esac
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir in
+          ls -la in
+
+      - name: Upload to YouTube and send the link to Telegram
+        env:
+          FILE: ${{ inputs.file }}
+          RHYME: ${{ inputs.rhyme }}
+          LABEL: ${{ inputs.label }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m beebaaboo.upload_file --file "in/$FILE" --rhyme "$RHYME" --label "$LABEL"

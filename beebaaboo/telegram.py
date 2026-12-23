@@ -54,3 +54,7 @@ def send_video(path, caption, details):
             {"chat_id": chat, "text": caption + "\n\nThe video is over 50 MB, so download it from the GitHub run."},
         )
     _call(token, "sendMessage", {"chat_id": chat, "text": details[:4000]})
+
+
+def send_text(text):
+    _call(os.environ["TELEGRAM_BOT_TOKEN"].strip(), "sendMessage", {"chat_id": os.environ["TELEGRAM_CHAT_ID"].strip(), "text": text[:4000]})
