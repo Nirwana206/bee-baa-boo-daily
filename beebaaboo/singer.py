@@ -6,11 +6,13 @@ from pathlib import Path
 import numpy as np
 import pyworld as pw
 from kokoro_onnx import Kokoro
+from scipy.signal import butter, sosfilt
 
 SR = 24000
 FP = 5.0  # ms per WORLD frame
 MODEL_DIR = Path(os.environ.get("BBB_MODELS", Path(__file__).resolve().parent.parent / "models"))
 _k = None
+_SOFT = butter(2, 7000, "lowpass", fs=SR, output="sos")
 
 
 def tts(ph, voice):
@@ -129,6 +131,12 @@ def sing(syllables, voice="af_heart", formant=1.06, total_frames=None):
             AP = np.ones((total_frames, sp.shape[1]))
         n = min(len(f0), total_frames - i0)
         f0, sp, ap = f0[:n], sp[:n], ap[:n]
+        ramp = min(3, n // 4)
+        if ramp:  # 15 ms fade on each note's spectrum so notes don't click in and out
+            fade = np.ones(n)
+            fade[:ramp] = np.linspace(0.15, 1, ramp)
+            fade[n - ramp :] = np.linspace(1, 0.15, ramp)
+            sp = sp * (fade**2)[:, None]
         tt = np.arange(n) * FP / 1000
         target = np.full(n, hz)
         if prev_f:  # glide in from the previous note
@@ -149,6 +157,14 @@ def sing(syllables, voice="af_heart", formant=1.06, total_frames=None):
         AP[:, j] = np.convolve(AP[:, j], k, mode="same")
     SP = np.exp(logsp)
     AP = np.clip(AP, 0.0, 1.0)
+    # Voiced frames: keep the noise between harmonics low (less rasp) but never make the top band a pure
+    # pulse train (that buzzes and sounds distorted). Unvoiced frames (consonants) keep their own noise.
+    bins = AP.shape[1]
+    fhz = np.arange(bins) * SR / 2 / (bins - 1)
+    cap = 10 ** (np.interp(fhz, [0, 1000, 3000, 6000, 9000], [-35, -30, -20, -10, 0]) / 10)
+    floor = 10 ** (np.interp(fhz, [0, 4000, 7000, 12000], [-60, -25, -9, -6]) / 10)
+    voiced = (F0 > 0)[:, None]
+    AP = np.where(voiced, np.clip(AP, floor, np.maximum(cap, floor)), AP)
     if formant != 1.0:  # brighter, younger timbre
         bins = SP.shape[1]
         src = np.clip(np.arange(bins) / formant, 0, bins - 1)
@@ -157,4 +173,5 @@ def sing(syllables, voice="af_heart", formant=1.06, total_frames=None):
         w = src - lo
         SP = SP[:, lo] * (1 - w) + SP[:, hi] * w
     y = pw.synthesize(F0, np.ascontiguousarray(SP), np.ascontiguousarray(AP), SR, frame_period=FP)
+    y = sosfilt(_SOFT, y)  # round off the sharp edges of the vocoder's pulses
     return y / (np.max(np.abs(y)) + 1e-9)
