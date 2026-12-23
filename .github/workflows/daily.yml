@@ -1,0 +1,63 @@
+name: Daily rhyme video
+
+on:
+  schedule:
+    - cron: "30 0 * * *" # 00:30 UTC = 6:00 AM in India
+  workflow_dispatch:
+    inputs:
+      rhyme:
+        description: "Rhyme to make (leave blank for today's pick), e.g. twinkle, baa-baa, mary-lamb"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-video
+  cancel-in-progress: false
+
+jobs:
+  make-video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install ffmpeg and the lyrics font
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-comfortaa
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Cache the voice model
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-v1.0
+
+      - name: Download the voice model
+        run: bash scripts/fetch_models.sh
+
+      - name: Make and send today's video
+        env:
+          RHYME: ${{ github.event.inputs.rhyme }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m beebaaboo.daily --out out
+
+      - name: Keep the video for 7 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            out/*.mp4
+            out/scene-*.jpg
+          retention-days: 7
+          if-no-files-found: ignore

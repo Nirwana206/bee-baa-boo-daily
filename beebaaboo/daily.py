@@ -1,0 +1,98 @@
+"""Make today's nursery rhyme video and send it to Telegram.
+
+python -m beebaaboo.daily [--rhyme twinkle] [--date 2026-12-14] [--out out] [--no-send]
+"""
+
+import argparse
+import datetime as dt
+import os
+import random
+import sys
+import time
+
+import soundfile as sf
+
+from . import music, scenes, singer, telegram, video
+from .rhymes import RHYMES, by_id, parse
+
+INTRO_BEATS, TAIL_BEATS = 4, 4
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def log(msg):
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def pick(day):
+    order = list(RHYMES)
+    random.Random(2026).shuffle(order)
+    return order[day.toordinal() % len(order)]
+
+
+def youtube_text(rhyme):
+    title = rhyme["title"].split(" (")[0]
+    yt_title = f"{title} | Nursery Rhymes for Kids | Bee Baa Boo #shorts"
+    desc = (
+        f"Sing along to {title} with Bee Baa Boo! The words light up as they are sung, so little ones can "
+        f"follow along.\n\n#nurseryrhymes #kidssongs #singalong #shorts"
+    )
+    tags = "nursery rhymes, kids songs, sing along, toddler songs, " + title.lower()
+    return yt_title, desc, tags
+
+
+def make(rhyme, day, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    seed = int(day.strftime("%Y%m%d"))
+    notes, total = parse(rhyme)
+    beat = 60 / rhyme["bpm"]
+    t0 = INTRO_BEATS * beat
+    syl, gaps = [], []
+    for i, n in enumerate(notes):
+        nxt = notes[i + 1] if i + 1 < len(notes) else None
+        gap = 0.86 if (nxt is None or nxt["line"] != n["line"] or n["beats"] >= 2) else 0.985
+        gaps.append(gap)
+        if n["pitch"] == "R":
+            continue
+        syl.append((n["ph"], t0 + n["start"] * beat, n["beats"] * beat * gap, music.freq(n["pitch"])))
+    log(f"singing {rhyme['title']} ({len(syl)} notes)")
+    lead = singer.sing(syl, voice="af_heart", formant=1.07)
+    dbl = singer.sing([(p, s + 0.012, d, h * 1.0035) for p, s, d, h in syl], voice="af_bella", formant=1.05)
+    tr, secs = music.backing(rhyme, notes, total, INTRO_BEATS, TAIL_BEATS)
+    wav = os.path.join(outdir, "audio.wav")
+    sf.write(wav, music.mix(tr, secs, lead, dbl), music.SR, subtype="PCM_16")
+    log("drawing scenes")
+    drawn = scenes.build(rhyme, seed, log)
+    rend = video.Renderer(rhyme, notes, total, INTRO_BEATS, TAIL_BEATS, drawn, seed, gaps)
+    for sid, sc in drawn.items():
+        scenes.still(sc, rend.stage, t0).save(os.path.join(outdir, f"scene-{sid}.jpg"), quality=90)
+    log("rendering video")
+    out = os.path.join(outdir, f"{day.isoformat()}-{rhyme['id']}.mp4")
+    rend.encode(wav, out, log)
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rhyme", default=os.environ.get("RHYME", "").strip() or None)
+    ap.add_argument("--date", default=None)
+    ap.add_argument("--out", default="out")
+    ap.add_argument("--no-send", action="store_true")
+    a = ap.parse_args(argv)
+    day = dt.date.fromisoformat(a.date) if a.date else dt.datetime.now(IST).date()
+    rhyme = by_id(a.rhyme) if a.rhyme else pick(day)
+    path = make(rhyme, day, a.out)
+    log(f"made {path} ({os.path.getsize(path) / 1e6:.1f} MB)")
+    yt_title, desc, tags = youtube_text(rhyme)
+    caption = f"Today's Bee Baa Boo video: {rhyme['title']}. Please check it before uploading."
+    details = f"YouTube title:\n{yt_title}\n\nDescription:\n{desc}\n\nTags:\n{tags}\n\nAudience: Yes, it's made for kids."
+    if a.no_send or not os.environ.get("TELEGRAM_BOT_TOKEN"):
+        log("not sending to Telegram (no token or --no-send)")
+        print(caption + "\n\n" + details)
+        return 0
+    telegram.send_video(path, caption, details)
+    log("sent to Telegram")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

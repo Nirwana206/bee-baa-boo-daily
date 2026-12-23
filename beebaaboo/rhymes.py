@@ -1,0 +1,301 @@
+"""Public-domain nursery rhymes with their traditional tunes.
+
+Each line is a string of notes: ``text|phonemes|pitch|beats``.
+- text: the syllable as shown on screen; a trailing "-" joins it to the next syllable.
+- phonemes: what the singer sings (Kokoro IPA; ˈ marks the stressed syllable).
+- pitch: note name like C4, or R for a rest.
+- beats: length in quarter-note beats.
+``brk`` is how many syllables go on the first lyric row.
+"""
+
+STYLE = (
+    "Cute 3D cartoon illustration for a toddlers' nursery rhyme video, soft pastel colours, warm gentle light, "
+    "rounded friendly shapes, big expressive eyes, polished children's animation film still, simple uncluttered "
+    "background, vertical portrait composition with the main subject in the upper two thirds and plain ground or "
+    "grass in the bottom quarter, no text, no letters, no words, no watermark"
+)
+
+
+def L(scene, brk, notes):
+    return {"scene": scene, "brk": brk, "notes": notes}
+
+
+TWINKLE_A = "Twin-|twˈɪŋ|C4|1 kle,|kəl|C4|1 twin-|twˈɪŋ|G4|1 kle,|kəl|G4|1 lit-|lˈɪ|A4|1 tle|ɾəl|A4|1 star,|stˈɑːɹ|G4|2"
+TWINKLE_B = "How|hˈaʊ|F4|1 I|ˈaɪ|F4|1 won-|wˈʌn|E4|1 der|dɚ|E4|1 what|wˈʌt|D4|1 you|jˈuː|D4|1 are!|ˈɑːɹ|C4|2"
+
+RHYMES = [
+    {
+        "id": "twinkle",
+        "title": "Twinkle Twinkle Little Star",
+        "key": "C",
+        "bpm": 104,
+        "window": 2,
+        "cast": "a smiling golden star with a cute happy face and a little girl in blue pyjamas with stars on them",
+        "scenes": {
+            "sky": "a big smiling golden star with a cute happy face glowing in a purple night sky full of twinkling stars above soft rolling hills",
+            "child": "a little girl in blue star pyjamas sitting on a grassy hill at night looking up in wonder at a smiling golden star",
+            "world": "a smiling golden star high above a tiny round planet Earth with fluffy clouds, dreamy night sky",
+            "diamond": "a sparkling blue diamond shining like a star in the night sky with rainbow light rays",
+            "window": "a cosy cottage at night with a warm lit window where a little girl in blue pyjamas waves at a smiling golden star",
+        },
+        "lines": [
+            L("sky", 4, TWINKLE_A),
+            L("child", 4, TWINKLE_B),
+            L("world", 4, "Up|ˈʌp|G4|1 a-|ə|G4|1 bove|bˈʌv|F4|1 the|ðə|F4|1 world|wˈɜːld|E4|1 so|sˈoʊ|E4|1 high,|hˈaɪ|D4|2"),
+            L("diamond", 4, "Like|lˈaɪk|G4|1 a|ə|G4|1 dia-|dˈaɪ|F4|1 mond|mənd|F4|1 in|ˈɪn|E4|1 the|ðə|E4|1 sky.|skˈaɪ|D4|2"),
+            L("sky", 4, TWINKLE_A),
+            L("window", 4, TWINKLE_B),
+        ],
+    },
+    {
+        "id": "baa-baa",
+        "title": "Baa Baa Black Sheep",
+        "key": "C",
+        "bpm": 100,
+        "window": 2,
+        "cast": "a fluffy black sheep with a sweet smile",
+        "scenes": {
+            "sheep": "a fluffy black sheep with a sweet smile standing in a sunny green meadow with daisies",
+            "bags": "a fluffy black sheep with a sweet smile proudly showing three big sacks of soft wool by a red barn",
+            "master": "a friendly farmer with a straw hat and a kind lady in an apron each holding a sack of wool at a farm gate",
+            "lane": "a little boy in a red jumper happily carrying a sack of wool down a winding country lane past cottages",
+        },
+        "lines": [
+            L(
+                "sheep",
+                4,
+                "Baa,|bˈɑː|C4|1 baa,|bˈɑː|C4|1 black|blˈæk|G4|1 sheep,|ʃˈiːp|G4|1 have|hˈæv|A4|0.5 you|jˈuː|A4|0.5 an-|ˈɛ|A4|0.5 y|ni|A4|0.5 wool?|wˈʊl|G4|2",
+            ),
+            L(
+                "bags",
+                4,
+                "Yes|jˈɛs|F4|1 sir,|sˈɜːɹ|F4|1 yes|jˈɛs|E4|1 sir,|sˈɜːɹ|E4|1 three|θɹˈiː|D4|1 bags|bˈæɡz|D4|1 full!|fˈʊl|C4|2",
+            ),
+            L(
+                "master",
+                5,
+                "One|wˈʌn|G4|1 for|fɔːɹ|G4|0.5 the|ðə|G4|0.5 mas-|mˈæs|F4|1 ter,|tɚ|F4|1 and|ænd|E4|0.5 one|wˈʌn|E4|0.5 for|fɔːɹ|E4|0.5 the|ðə|E4|0.5 dame,|dˈeɪm|D4|2",
+            ),
+            L(
+                "lane",
+                7,
+                "and|ænd|G4|0.5 one|wˈʌn|G4|0.5 for|fɔːɹ|G4|0.5 the|ðə|G4|0.5 lit-|lˈɪ|F4|0.5 tle|ɾəl|F4|0.5 boy|bˈɔɪ|F4|1 who|hˈuː|E4|0.5 lives|lˈɪvz|E4|0.5 down|dˈaʊn|E4|0.5 the|ðə|E4|0.5 lane.|lˈeɪn|D4|2",
+            ),
+            L(
+                "sheep",
+                4,
+                "Baa,|bˈɑː|C4|1 baa,|bˈɑː|C4|1 black|blˈæk|G4|1 sheep,|ʃˈiːp|G4|1 have|hˈæv|A4|0.5 you|jˈuː|A4|0.5 an-|ˈɛ|A4|0.5 y|ni|A4|0.5 wool?|wˈʊl|G4|2",
+            ),
+            L(
+                "bags",
+                4,
+                "Yes|jˈɛs|F4|1 sir,|sˈɜːɹ|F4|1 yes|jˈɛs|E4|1 sir,|sˈɜːɹ|E4|1 three|θɹˈiː|D4|1 bags|bˈæɡz|D4|1 full!|fˈʊl|C4|2",
+            ),
+        ],
+    },
+    {
+        "id": "mary-lamb",
+        "title": "Mary Had a Little Lamb",
+        "key": "C",
+        "bpm": 112,
+        "window": 2,
+        "cast": "a little girl named Mary with brown pigtails and a yellow dress, and a tiny fluffy white lamb",
+        "scenes": {
+            "meadow": "a little girl with brown pigtails and a yellow dress hugging a tiny fluffy white lamb in a flowery meadow",
+            "snow": "a tiny fluffy lamb with snow-white fleece sparkling in the sunshine next to a little girl with brown pigtails",
+            "path": "a little girl with brown pigtails and a yellow dress skipping along a village path followed by a tiny fluffy white lamb",
+            "school": "a tiny fluffy white lamb happily following a little girl with brown pigtails to a small red schoolhouse",
+        },
+        "lines": [
+            L("meadow", 4, "Ma-|mˈɛ|E4|1 ry|ɹi|D4|1 had|hˈæd|C4|1 a|ɐ|D4|1 lit-|lˈɪ|E4|1 tle|ɾəl|E4|1 lamb,|lˈæm|E4|2"),
+            L("meadow", 3, "lit-|lˈɪ|D4|1 tle|ɾəl|D4|1 lamb,|lˈæm|D4|2 lit-|lˈɪ|E4|1 tle|ɾəl|G4|1 lamb,|lˈæm|G4|2"),
+            L(
+                "snow",
+                4,
+                "Ma-|mˈɛ|E4|1 ry|ɹi|D4|1 had|hˈæd|C4|1 a|ɐ|D4|1 lit-|lˈɪ|E4|1 tle|ɾəl|E4|1 lamb,|lˈæm|E4|1 its|ɪts|E4|1",
+            ),
+            L("snow", 3, "fleece|flˈiːs|D4|1 was|wʌz|D4|1 white|wˈaɪt|E4|1 as|æz|D4|1 snow.|snˈoʊ|C4|4"),
+            L("path", 4, "Ev-|ˈɛv|E4|1 ery-|ɹi|D4|1 where|wˈɛɹ|C4|1 that|ðæt|D4|1 Ma-|mˈɛ|E4|1 ry|ɹi|E4|1 went,|wˈɛnt|E4|2"),
+            L("path", 3, "Ma-|mˈɛ|D4|1 ry|ɹi|D4|1 went,|wˈɛnt|D4|2 Ma-|mˈɛ|E4|1 ry|ɹi|G4|1 went,|wˈɛnt|G4|2"),
+            L(
+                "school",
+                4,
+                "ev-|ˈɛv|E4|1 ery-|ɹi|D4|1 where|wˈɛɹ|C4|1 that|ðæt|D4|1 Ma-|mˈɛ|E4|1 ry|ɹi|E4|1 went,|wˈɛnt|E4|1 the|ðə|E4|1",
+            ),
+            L("school", 3, "lamb|lˈæm|D4|1 was|wʌz|D4|1 sure|ʃˈʊɹ|E4|1 to|tə|D4|1 go.|ɡˈoʊ|C4|4"),
+        ],
+    },
+    {
+        "id": "row-boat",
+        "title": "Row Row Row Your Boat",
+        "key": "C",
+        "bpm": 100,
+        "window": 1.5,
+        "cast": "a cheerful little boy and a little bear rowing a small wooden boat",
+        "scenes": {
+            "boat": "a cheerful little boy and a cuddly teddy bear rowing a small wooden boat on a calm blue river with green banks",
+            "stream": "a small wooden boat floating gently down a sparkling stream between willow trees, ducks swimming beside it",
+            "merry": "a happy little boy and a cuddly teddy bear laughing in a small wooden boat, butterflies and flowers all around",
+            "dream": "a small wooden boat drifting on a river at sunset under a pink and lilac dreamy sky with soft clouds",
+        },
+        "lines": [
+            L("boat", 3, "Row,|ɹˈoʊ|C4|1.5 row,|ɹˈoʊ|C4|1.5 row|ɹˈoʊ|C4|1 your|jʊɹ|D4|0.5 boat|bˈoʊt|E4|1.5"),
+            L("stream", 3, "gent-|dʒˈɛnt|E4|1 ly|li|D4|0.5 down|dˈaʊn|E4|1 the|ðə|F4|0.5 stream.|stɹˈiːm|G4|3"),
+            L(
+                "merry",
+                6,
+                "Mer-|mˈɛ|C5|0.5 ri-|ɹə|C5|0.5 ly,|li|C5|0.5 mer-|mˈɛ|G4|0.5 ri-|ɹə|G4|0.5 ly,|li|G4|0.5 mer-|mˈɛ|E4|0.5 ri-|ɹə|E4|0.5 ly,|li|E4|0.5 mer-|mˈɛ|C4|0.5 ri-|ɹə|C4|0.5 ly,|li|C4|0.5",
+            ),
+            L("dream", 3, "life|lˈaɪf|G4|1 is|ɪz|F4|0.5 but|bʌt|E4|1 a|ɐ|D4|0.5 dream.|dɹˈiːm|C4|3"),
+            L("boat", 3, "Row,|ɹˈoʊ|C4|1.5 row,|ɹˈoʊ|C4|1.5 row|ɹˈoʊ|C4|1 your|jʊɹ|D4|0.5 boat|bˈoʊt|E4|1.5"),
+            L("stream", 3, "gent-|dʒˈɛnt|E4|1 ly|li|D4|0.5 down|dˈaʊn|E4|1 the|ðə|F4|0.5 stream.|stɹˈiːm|G4|3"),
+            L(
+                "merry",
+                6,
+                "Mer-|mˈɛ|C5|0.5 ri-|ɹə|C5|0.5 ly,|li|C5|0.5 mer-|mˈɛ|G4|0.5 ri-|ɹə|G4|0.5 ly,|li|G4|0.5 mer-|mˈɛ|E4|0.5 ri-|ɹə|E4|0.5 ly,|li|E4|0.5 mer-|mˈɛ|C4|0.5 ri-|ɹə|C4|0.5 ly,|li|C4|0.5",
+            ),
+            L("dream", 3, "life|lˈaɪf|G4|1 is|ɪz|F4|0.5 but|bʌt|E4|1 a|ɐ|D4|0.5 dream.|dɹˈiːm|C4|3"),
+        ],
+    },
+    {
+        "id": "hot-cross-buns",
+        "title": "Hot Cross Buns",
+        "key": "C",
+        "bpm": 100,
+        "window": 2,
+        "cast": "a smiling baker with a tall white hat and a tray of round hot cross buns",
+        "scenes": {
+            "buns": "a tray of warm round hot cross buns with smiling faces on a cosy bakery counter, steam rising",
+            "baker": "a smiling round baker with a tall white chef hat holding out a tray of hot cross buns in a cheerful little bakery",
+            "children": "a little girl and a little boy happily sharing hot cross buns at a sunny kitchen table",
+        },
+        "lines": [
+            L("buns", 3, "Hot|hˈɑːt|E4|1 cross|kɹˈɔːs|D4|1 buns!|bˈʌnz|C4|2 Hot|hˈɑːt|E4|1 cross|kɹˈɔːs|D4|1 buns!|bˈʌnz|C4|2"),
+            L(
+                "baker",
+                8,
+                "One|wˈʌn|C4|0.5 a|ɐ|C4|0.5 pen-|pˈɛ|C4|0.5 ny,|ni|C4|0.5 two|tˈuː|D4|0.5 a|ɐ|D4|0.5 pen-|pˈɛ|D4|0.5 ny,|ni|D4|0.5 hot|hˈɑːt|E4|1 cross|kɹˈɔːs|D4|1 buns!|bˈʌnz|C4|2",
+            ),
+            L(
+                "children",
+                6,
+                "If|ˈɪf|C4|0.5 you|juː|C4|0.5 have|hæv|C4|0.5 no|nˈoʊ|C4|0.5 daugh-|dˈɔː|D4|0.5 ters,|ɾɚz|D4|0.5 give|ɡˈɪv|D4|0.5 them|ðəm|D4|0.5 to|tˈuː|E4|1 your|jʊɹ|D4|1 sons!|sˈʌnz|C4|2",
+            ),
+            L(
+                "baker",
+                8,
+                "One|wˈʌn|C4|0.5 a|ɐ|C4|0.5 pen-|pˈɛ|C4|0.5 ny,|ni|C4|0.5 two|tˈuː|D4|0.5 a|ɐ|D4|0.5 pen-|pˈɛ|D4|0.5 ny,|ni|D4|0.5 hot|hˈɑːt|E4|1 cross|kɹˈɔːs|D4|1 buns!|bˈʌnz|C4|2",
+            ),
+        ],
+    },
+    {
+        "id": "london-bridge",
+        "title": "London Bridge Is Falling Down",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a cartoon stone bridge over a river and two smiling children",
+        "scenes": {
+            "bridge": "a cute old stone bridge with towers over a sparkling river in a storybook city, a few bricks wobbling",
+            "falling": "a playful cartoon bridge with bricks gently tumbling into the river while smiling ducks watch",
+            "lady": "a kind smiling lady in a pretty pink dress and hat waving from the riverbank by a storybook bridge",
+            "build": "two smiling children in hard hats happily building a strong bridge with shiny iron bars and bricks",
+        },
+        "lines": [
+            L(
+                "bridge",
+                4,
+                "Lon-|lˈʌn|G4|1.5 don|dən|A4|0.5 Bridge|bɹˈɪdʒ|G4|1 is|ɪz|F4|1 fall-|fˈɔː|E4|1 ing|lɪŋ|F4|1 down,|dˈaʊn|G4|2",
+            ),
+            L("falling", 3, "fall-|fˈɔː|D4|1 ing|lɪŋ|E4|1 down,|dˈaʊn|F4|2 fall-|fˈɔː|E4|1 ing|lɪŋ|F4|1 down,|dˈaʊn|G4|2"),
+            L(
+                "bridge",
+                4,
+                "Lon-|lˈʌn|G4|1.5 don|dən|A4|0.5 Bridge|bɹˈɪdʒ|G4|1 is|ɪz|F4|1 fall-|fˈɔː|E4|1 ing|lɪŋ|F4|1 down,|dˈaʊn|G4|2",
+            ),
+            L("lady", 2, "my|mˈaɪ|D4|2 fair|fˈɛɹ|G4|2 la-|lˈeɪ|E4|2 dy!|di|C4|2"),
+            L("build", 4, "Build|bˈɪld|G4|1.5 it|ɪt|A4|0.5 up|ˈʌp|G4|1 with|wɪð|F4|1 i-|ˈaɪ|E4|1 ron|ɚn|F4|1 bars,|bˈɑːɹz|G4|2"),
+            L("build", 3, "i-|ˈaɪ|D4|1 ron|ɚn|E4|1 bars,|bˈɑːɹz|F4|2 i-|ˈaɪ|E4|1 ron|ɚn|F4|1 bars,|bˈɑːɹz|G4|2"),
+            L("build", 4, "Build|bˈɪld|G4|1.5 it|ɪt|A4|0.5 up|ˈʌp|G4|1 with|wɪð|F4|1 i-|ˈaɪ|E4|1 ron|ɚn|F4|1 bars,|bˈɑːɹz|G4|2"),
+            L("lady", 2, "my|mˈaɪ|D4|2 fair|fˈɛɹ|G4|2 la-|lˈeɪ|E4|2 dy!|di|C4|2"),
+        ],
+    },
+]
+
+# Old MacDonald, one video per animal.
+ANIMALS = [
+    ("cow", "kˈaʊ", "moo", "mˈuː", "a happy brown and white cow"),
+    ("pig", "pˈɪɡ", "oink", "ˈɔɪŋk", "a happy little pink pig"),
+    ("duck", "dˈʌk", "quack", "kwˈæk", "a happy yellow duck"),
+    ("sheep", "ʃˈiːp", "baa", "bˈɑː", "a happy fluffy white sheep"),
+    ("horse", "hˈɔːɹs", "neigh", "nˈeɪ", "a happy brown pony"),
+]
+FARM = "Old|ˈoʊld|G4|1 Mac-|mək|G4|1 Don-|dˈɑː|G4|1 ald|nəld|D4|1 had|hˈæd|E4|1 a|ɐ|E4|1 farm,|fˈɑːɹm|D4|2"
+EIEIO = "E-|ˈiː|B4|1 I-|ˈaɪ|B4|1 E-|ˈiː|A4|1 I-|ˈaɪ|A4|1 O!|ˈoʊ|G4|3"
+for name, ipa, snd, sipa, desc in ANIMALS:
+    art, aph = ("an", "ən") if snd[0] in "aeiou" else ("a", "ɐ")
+    RHYMES.append(
+        {
+            "id": f"old-macdonald-{name}",
+            "title": f"Old MacDonald Had a Farm ({name.capitalize()})",
+            "key": "G",
+            "bpm": 120,
+            "window": 2,
+            "cast": f"a jolly old farmer with a white beard, blue overalls and a straw hat, and {desc}",
+            "scenes": {
+                "farm": "a jolly old farmer with a white beard, blue overalls and a straw hat waving in front of a red barn on a sunny farm",
+                "animal": f"{desc} standing in front of a red barn on a sunny farm, a jolly old farmer in blue overalls beside it",
+                "sound": f"{desc} singing joyfully with musical notes floating in the air on a sunny farmyard",
+            },
+            "lines": [
+                L("farm", 4, FARM),
+                L("farm", 5, EIEIO),
+                L(
+                    "animal",
+                    4,
+                    f"And|ænd|D4|1 on|ˈɑːn|G4|1 that|ðæt|G4|1 farm|fˈɑːɹm|G4|1 he|hi|D4|1 had|hˈæd|E4|1 a|ɐ|E4|1 {name},|{ipa}|D4|2",
+                ),
+                L("animal", 5, EIEIO),
+                L(
+                    "sound",
+                    5,
+                    f"With|wɪð|D4|0.5 {art}|{aph}|D4|0.5 {snd}|{sipa}|G4|1 {snd}|{sipa}|G4|1 here,|hˈɪɹ|G4|1 and|ænd|D4|0.5 {art}|{aph}|D4|0.5 {snd}|{sipa}|G4|1 {snd}|{sipa}|G4|1 there,|ðˈɛɹ|G4|1",
+                ),
+                L(
+                    "sound",
+                    6,
+                    f"here|hˈɪɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd},|{sipa}|G4|1 there|ðˈɛɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd},|{sipa}|G4|1 ev-|ˈɛv|G4|0.5 ery-|ɹi|G4|0.5 where|wˈɛɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd}|{sipa}|G4|0.5 {snd}!|{sipa}|G4|2.5",
+                ),
+                L("farm", 4, FARM),
+                L("farm", 5, EIEIO.replace("G4|3", "G4|4")),
+            ],
+        }
+    )
+
+
+def parse(rhyme):
+    """Flatten a rhyme into notes: dict(line, idx, text, ph, pitch, beats, start_beat)."""
+    out, beat = [], 0.0
+    for li, line in enumerate(rhyme["lines"]):
+        for k, tok in enumerate(line["notes"].split()):
+            text, ph, pitch, beats = tok.split("|")
+            out.append(
+                {
+                    "line": li,
+                    "idx": k,
+                    "text": text.replace("_", " "),
+                    "ph": ph,
+                    "pitch": pitch,
+                    "beats": float(beats),
+                    "start": beat,
+                }
+            )
+            beat += float(beats)
+    return out, beat
+
+
+def by_id(rid):
+    for r in RHYMES:
+        if r["id"] == rid:
+            return r
+    raise KeyError(f"no rhyme called {rid!r}; choose from {', '.join(r['id'] for r in RHYMES)}")
