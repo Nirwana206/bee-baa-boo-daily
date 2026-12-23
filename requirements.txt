@@ -5,3 +5,4 @@ numpy==2.5.3
 scipy==1.18.1
 pillow==13.0.0
 soundfile==0.14.0
+setuptools==80.9.0  # pyworld 0.3.5 still imports pkg_resources, removed in setuptools 81
