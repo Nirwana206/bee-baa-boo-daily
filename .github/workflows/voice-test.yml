@@ -1,0 +1,77 @@
+name: Voice test (CHiAKi)
+
+# Test only, on the thread branch: renders Twinkle with the free CHiAKi DiffSinger voice through the
+# OpenUtau command line, mixes it with our backing music, and keeps the results as an artifact.
+# It uses no repository secrets and no token: downloads are anonymous, from the maker's release page.
+on:
+  push:
+    branches: [claude/project-thread-hfhu0d]
+    paths: [".github/workflows/voice-test.yml", "scripts/chiaki_twinkle.py"]
+
+permissions:
+  contents: read  # only to check out this repo; no secrets are used
+
+jobs:
+  sing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BPM: "120"
+      REL: https://api.github.com/repos/chiakich/OpenUtau-chiaki/releases/latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libicu74
+      - run: pip install -r requirements.txt
+      - name: Download OpenUtau-chiaki and the CHiAKi voicebank from the maker's release page
+        run: |
+          mkdir -p dl out ou vbk
+          curl -fsSL "$REL" > out/release.json
+          jq -r '.tag_name, (.assets[] | "\(.name) \(.size)")' out/release.json | tee out/assets.txt
+          app=$(jq -r '.assets[] | select((.name|test("linux";"i")) and (.name|test("x64|amd64";"i")) and (.name|test("tar.gz$"))) | .browser_download_url' out/release.json | head -1)
+          vb=$(jq -r '.assets[] | select(.name|test("^chiaki.*\\.zip$";"i")) | .browser_download_url' out/release.json | head -1)
+          echo "app=$app"; echo "vb=$vb"
+          case "$app" in https://github.com/chiakich/OpenUtau-chiaki/releases/download/*) ;; *) echo "unexpected app url"; exit 1;; esac
+          curl -fsSL -o dl/app.tar.gz "$app"
+          tar -xzf dl/app.tar.gz -C ou
+          if [ -n "$vb" ]; then
+            case "$vb" in https://github.com/chiakich/OpenUtau-chiaki/releases/download/*) ;; *) echo "unexpected voicebank url"; exit 1;; esac
+            curl -fsSL -o dl/vb.zip "$vb" && unzip -q dl/vb.zip -d vbk
+          fi
+          find ou -maxdepth 3 -iname '*Cli*' | head
+          find vbk ou -maxdepth 5 -name 'character.*' | head
+      - name: Phonemizers and score
+        run: |
+          cli=$(find ou -type f -name 'OpenUtau.Cli' | head -1); chmod +x "$cli"; echo "CLI=$cli" >> "$GITHUB_ENV"
+          singer=$(dirname "$(find vbk ou -name 'character.*' | head -1)"); echo "SINGER=$singer" >> "$GITHUB_ENV"
+          echo "singer=$singer"
+          "$cli" --help | head -40 || true
+          "$cli" singers --singer "$singer" | tee out/singers.txt || true
+          "$cli" phonemizers --singer "$singer" | tee out/phonemizers.txt || "$cli" phonemizers | tee out/phonemizers.txt
+          ph=$(grep -iE 'diffsinger' out/phonemizers.txt | grep -iE 'english|\ben\b' | grep -oE 'OpenUtau[.A-Za-z0-9]+' | head -1)
+          echo "PH=$ph" >> "$GITHUB_ENV"; echo "phonemizer=$ph"
+          python scripts/chiaki_twinkle.py score twinkle "$BPM" out/twinkle.json "$singer" "$ph"
+          "$cli" ustx out/twinkle.json --out out/twinkle.ustx
+          "$cli" phonemize out/twinkle.ustx | head -80 | tee out/phonemes.txt || true
+      - name: Render on CPU
+        run: |
+          start=$(date +%s)
+          "$CLI" render out/twinkle.ustx --out out/voice.wav --runner cpu --seed 7 --singer "$SINGER" --allow-errors --verbose 2>&1 | tail -40
+          echo "render seconds: $(( $(date +%s) - start ))" | tee out/render-time.txt
+          ls -la out
+      - name: Mix with the backing music
+        run: |
+          v=$(ls out/voice*.wav | head -1)
+          python scripts/chiaki_twinkle.py mix twinkle "$BPM" "$v" out/twinkle-chiaki-mix.wav
+          ffmpeg -hide_banner -nostats -i out/twinkle-chiaki-mix.wav -af ebur128=peak=true -f null - 2>&1 | tail -12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-test
+          path: out/
+          retention-days: 7
