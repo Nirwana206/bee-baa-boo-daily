@@ -1,16 +1,12 @@
 name: Upload a finished video
 
-# Run by hand from the Actions tab. Takes an .mp4 attached to a GitHub release of this repo
+# Run by hand from the Actions tab. Takes an .mp4 kept in this repo's videos/ folder
 # (for example the 3D Twinkle sample) and uploads it to YouTube as private, made for kids.
 on:
   workflow_dispatch:
     inputs:
-      release:
-        description: "Release tag that has the video attached"
-        required: true
-        default: "3d-samples"
       file:
-        description: "Name of the .mp4 attached to that release"
+        description: "Name of the .mp4 in the videos/ folder"
         required: true
         default: "bee-baa-boo-3d-twinkle-sample.mp4"
       rhyme:
@@ -36,15 +32,12 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Download the video from the release
+      - name: Check the video is there
         env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE: ${{ inputs.release }}
           FILE: ${{ inputs.file }}
         run: |
-          case "$FILE" in *.mp4) ;; *) echo "The file must be an .mp4"; exit 1;; esac
-          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir in
-          ls -la in
+          case "$FILE" in */*|*..*) echo "Give just the file name in videos/"; exit 1;; *.mp4) ;; *) echo "The file must be an .mp4"; exit 1;; esac
+          ls -la "videos/$FILE"
 
       - name: Upload to YouTube and send the link to Telegram
         env:
@@ -56,4 +49,4 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: python -m beebaaboo.upload_file --file "in/$FILE" --rhyme "$RHYME" --label "$LABEL"
+        run: python -m beebaaboo.upload_file --file "videos/$FILE" --rhyme "$RHYME" --label "$LABEL"
