@@ -765,6 +765,115 @@ def are_you_sleeping(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ rain rain go away
+
+
+def rain_rain(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.25, 0.6, 0.22))
+    gz = land.z(0, 2)
+    L = [ctx.line(i) for i in range(8)]
+    sunny = L[4] - 0.3
+    kit.flowers(land, ctx, n=40, area_xy=(-4, 4, 0.5, 5), avoid=((0.0, 1.6, 1.3),))
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    for i, (x, y, w, r) in enumerate(((-3.6, 5.5, (1.0, 0.9, 0.75), (0.85, 0.3, 0.25)), (3.4, 6.5, (0.92, 0.95, 1.0), (0.3, 0.5, 0.85)))):
+        kit.house(f"home{i}", (x, y, land.z(x, y) - 0.1), wall=w, roof=r, size=1.4)
+    kit.tree("tree", (5.5, 4.5, land.z(5.5, 4.5) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.fence("fence", (-5, 3.6), (5, 3.6), 14, land)
+    puddle = kit.cylinder("puddle", (0.0, 1.6, gz + 0.02), 1.1, 0.02, kit.mat("puddle2", (0.35, 0.65, 0.95), 0.05, coat=1.0), seg=48)
+    # rain clouds and rain, until the sun comes out
+    grey = kit.clouds(ctx, ((-1.6, 5.5, gz + 5.6, 1.3), (1.6, 6.0, gz + 6.0, 1.5)), color=(0.55, 0.58, 0.68),
+                      glow=(0.3, 0.32, 0.4), strength=0.1, drift=0.0)
+    drop_m = kit.mat("drop", (0.55, 0.8, 1.0), 0.05, emit=(0.4, 0.7, 1.0), strength=0.6, coat=1.0)
+    drops = []
+    for i in range(60):
+        x, y = ctx.rnd.uniform(-3.2, 3.2), ctx.rnd.uniform(0.2, 3.4)
+        d = kit.sphere(f"rdrop{i}", (x, y, gz + 3), (0.03, 0.03, 0.1), drop_m, seg=10, rings=6)
+        d.visible_shadow = False
+        drops.append((d, x, y, ctx.rnd.uniform(0, 5.5)))
+    # the rainbow and the sun
+    bows = []
+    for i, c in enumerate(((1, 0.3, 0.3), (1, 0.6, 0.2), (1, 0.9, 0.3), (0.4, 0.85, 0.4), (0.35, 0.6, 1.0), (0.65, 0.45, 0.95))):
+        rad = 4.6 - i * 0.3
+        pts = [(rad * math.cos(a), 0, rad * math.sin(a)) for a in [math.pi * k / 40 for k in range(41)]]
+        root = kit.empty(f"bow{i}", (0.3, 9.0, gz - 0.4))
+        kit.arc(f"bowarc{i}", pts, 0.16, kit.mat(f"bow{i}", c, 0.4, emit=c, strength=1.0), root).visible_shadow = False
+        bows.append(root)
+    sun_m = kit.mat("rr_sun", (1.0, 0.8, 0.25), 0.3, emit=(1.0, 0.72, 0.2), strength=1.4)
+    sun = kit.empty("rr_sun", (2.8, 8.0, gz + 6.0))
+    sb = kit.sphere("rr_sunball", (0, 0, 0), 0.9, sun_m, parent=sun, seg=40, rings=20)
+    sb.visible_shadow = False
+    sun_face = kit.Face(sb, kit.sphere_front(1.0), M, 0.3, 0.15, (0.1, 0.15), -0.22, 0.25, cheek=(0.5, -0.15), cheek_size=0.12,
+                        smile=0.08, line=0.03, name="rr_sun_f")
+    # the girl with her umbrella, and two ducklings
+    girl = Child("rr_girl", (-0.5, 1.2, gz), ctx, M, outfit=(1.0, 0.82, 0.2), dots=None, hair="pigtails", dress=True,
+                 rot_z=math.radians(10), blink_off=0.6)
+    brolly = kit.empty("brolly", (0.3, 0.05, 2.65), parent=girl.root, rot=(0, math.radians(-12), 0))
+    red = kit.mat("brolly", (0.95, 0.2, 0.25), 0.4, coat=0.5)
+    kit.cylinder("brolly_top", (0, 0, 0.2), 1.05, 0.45, red, parent=brolly, seg=8, r2=0.06, smooth_shade=False)
+    kit.sphere("brolly_tip", (0, 0, 0.47), 0.06, red, parent=brolly, seg=12, rings=6)
+    kit.cylinder("brolly_stick", (0, 0, -0.6), 0.03, 1.6, kit.mat("brolly_stick", (0.3, 0.2, 0.15), 0.5), parent=brolly, seg=8)
+    kit.torus("brolly_hook", (0.09, 0, -1.4), 0.09, 0.03, kit.mat("brolly_stick", (0.3, 0.2, 0.15), 0.5), parent=brolly,
+              rot=(math.radians(90), 0, 0))
+    girl.wave_win = [(L[6] - 0.2, L[7], 0), (ctx.dur - 2.0, ctx.dur + 1, 0)]
+    ducks = [Animal(f"duckling{i}", (x, 1.7 + 0.2 * i, gz + 0.02), ctx, M, kind="duck", scale=0.45, rot_z=math.radians(r),
+                    blink_off=0.3 + i) for i, (x, r) in enumerate(((0.5, -20), (1.15, 15)))]
+    jumps = [(L[2], L[3]), (L[6], L[7])]
+
+    def _girl(f, t):
+        hop = 0.0
+        for a, b in jumps:
+            if a <= t < b:
+                hop = 0.28 * abs(math.sin((t - a) * math.pi / ctx.beat))
+        key(girl.root, f, location=girl.base + V(0, 0, hop))
+        up = 1 - smooth((t - sunny) / 0.8)
+        key(brolly, f, scale=(max(up, 0.001),) * 3)
+        # the umbrella arm stays up while it rains
+        sh = girl.arms[1]
+        if up > 0.01:
+            key(sh, f, rotation_euler=(math.radians(-10), -math.radians(150) * up, 0))
+
+    girl.extra = _girl
+
+    @ctx.on
+    def _weather(f, t):
+        wet = 1 - smooth((t - sunny) / 1.0)
+        for root in grey:
+            key(root, f, scale=(max(wet, 0.001),) * 3)
+        for d, x, y, ph in drops:
+            z = gz + 5.5 - ((t * 7 + ph) % 5.5)
+            key(d, f, location=(x, y, z))
+            key(d, f, scale=(0.03 * wet + 0.0005, 0.03 * wet + 0.0005, 0.1 * wet + 0.0005))
+        bow = smooth((t - sunny - 0.5) / 1.5)
+        for root in bows:
+            key(root, f, scale=(max(bow, 0.001),) * 3)
+        shine = smooth((t - sunny) / 1.0)
+        key(sun, f, scale=(max(shine, 0.001),) * 3)
+        key(sun, f, location=(2.8, 8.0, gz + 6.0 - 2.0 * (1 - shine) + 0.08 * math.sin(t * 2)))
+        sun_face.animate(f, t, ctx.sing(t) if t >= sunny else 0.0)
+        pud = 0.6 + 0.4 * smooth((t - L[1]) / 2.0)
+        key(puddle, f, scale=(pud, pud, 1))
+
+    head = V(-0.5, 1.2, gz + 1.5)
+    return {
+        "intro": [(26, (0.0, -6.0, gz + 2.4), (0.0, 3.0, gz + 2.2), (0.0, -5.0, gz + 2.1), (0.0, 3.0, gz + 2.0))],
+        "rain": [
+            (24, (0.2, -5.2, gz + 2.0), (0.0, 4.0, gz + 3.0), (0.3, -4.6, gz + 1.9), (0.0, 4.0, gz + 2.8)),
+            (26, (-0.6, -4.8, gz + 1.6), (0.0, 2.5, gz + 1.6), (-0.3, -4.2, gz + 1.6), (0.0, 2.5, gz + 1.5)),
+        ],
+        "girl": [
+            (28, head + V(0.6, -4.2, 0.4), head + V(0.2, 0, 0.5), head + V(0.4, -3.8, 0.3), head + V(0.2, 0, 0.45)),
+            (28, head + V(-0.8, -4.0, 0.2), head + V(0.2, 0, -0.1), head + V(-0.5, -3.6, 0.2), head + V(0.2, 0, -0.1)),
+        ],
+        "play": [(26, (0.3, -3.8, gz + 1.4), (0.2, 1.6, gz + 1.0), (0.4, -3.4, gz + 1.3), (0.2, 1.6, gz + 1.0))],
+        "sun": [
+            (24, (0.0, -4.6, gz + 1.6), (0.6, 5.0, gz + 3.4), (0.2, -4.2, gz + 1.7), (0.6, 5.0, gz + 3.5)),
+            (24, (0.4, -5.2, gz + 1.8), (0.5, 5.0, gz + 3.0), (0.2, -5.8, gz + 2.0), (0.5, 5.0, gz + 2.9)),
+        ],
+        "end": [(24, (0.4, -5.2, gz + 1.8), (0.5, 5.0, gz + 3.0), (0.2, -5.8, gz + 2.0), (0.5, 5.0, gz + 2.9))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -774,6 +883,7 @@ SETS = {
     "london-bridge": (london_bridge, None),
     "itsy-bitsy-spider": (itsy_bitsy, None),
     "are-you-sleeping": (are_you_sleeping, None),
+    "rain-rain-go-away": (rain_rain, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

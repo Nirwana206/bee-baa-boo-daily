@@ -327,6 +327,34 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "rain-rain-go-away",
+        "title": "Rain Rain Go Away",
+        "key": "C",
+        "bpm": 116,
+        "window": 2,
+        "cast": "a little girl in a yellow raincoat with a red umbrella, two ducklings, rain clouds and a rainbow",
+        "scenes": {
+            "rain": "grey clouds and gentle rain over a little village garden",
+            "girl": "a little girl in a yellow raincoat holding a red umbrella in the rain",
+            "play": "a little girl splashing in a puddle with two happy ducklings",
+            "sun": "the sun coming out with a bright rainbow over the garden",
+        },
+        "lines": [
+            L("rain", 3, "Rain,|ɹˈeɪn|G4|1 rain,|ɹˈeɪn|E4|1 go|ɡˈoʊ|G4|0.5 a-|ɐ|G4|0.5 way,|wˈeɪ|E4|1"),
+            L("girl", 3, "Come|kˈʌm|G4|0.5 a-|ɐ|G4|0.5 gain|ɡˈɛn|E4|0.5 an-|ɐn|A4|0.5 oth-|ˈʌ|G4|0.5 er|ðɚ|G4|0.5 day.|dˈeɪ|E4|1"),
+            L("play", 4, "Lit-|lˈɪ|G4|0.5 tle|ɾəl|G4|0.5 chil-|tʃˈɪl|E4|0.5 dren|dɹən|A4|0.5 want|wˈɑːnt|G4|0.5 to|tə|G4|0.5 play,|plˈeɪ|E4|1"),
+            L("rain", 3, "Rain,|ɹˈeɪn|G4|1 rain,|ɹˈeɪn|E4|1 go|ɡˈoʊ|G4|0.5 a-|ɐ|G4|0.5 way!|wˈeɪ|E4|1"),
+            L("sun", 3, "Rain,|ɹˈeɪn|G4|1 rain,|ɹˈeɪn|E4|1 go|ɡˈoʊ|G4|0.5 a-|ɐ|G4|0.5 way,|wˈeɪ|E4|1"),
+            L("girl", 3, "Come|kˈʌm|G4|0.5 a-|ɐ|G4|0.5 gain|ɡˈɛn|E4|0.5 an-|ɐn|A4|0.5 oth-|ˈʌ|G4|0.5 er|ðɚ|G4|0.5 day.|dˈeɪ|E4|1"),
+            L("play", 4, "Lit-|lˈɪ|G4|0.5 tle|ɾəl|G4|0.5 chil-|tʃˈɪl|E4|0.5 dren|dɹən|A4|0.5 want|wˈɑːnt|G4|0.5 to|tə|G4|0.5 play,|plˈeɪ|E4|1"),
+            L("sun", 3, "Rain,|ɹˈeɪn|G4|1 rain,|ɹˈeɪn|E4|3 go|ɡˈoʊ|G4|0.5 a-|ɐ|G4|0.5 way!|wˈeɪ|E4|3"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

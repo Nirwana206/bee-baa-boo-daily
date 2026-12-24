@@ -14,4 +14,5 @@ RHYMES_3D = (
     "old-macdonald-horse",
     "itsy-bitsy-spider",
     "are-you-sleeping",
+    "rain-rain-go-away",
 )
