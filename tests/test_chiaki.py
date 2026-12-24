@@ -41,14 +41,14 @@ def test_chiaki_credit_in_description():
 def test_no_send_writes_meta_and_publish_reads_it(monkeypatch, tmp_path):
     vid = tmp_path / "2026-12-24-twinkle-3d.mp4"
     vid.write_bytes(b"\x00" * 10)
-    monkeypatch.setattr(daily, "make", lambda rhyme, day, out, style="2d", voice="kokoro": str(vid))
+    monkeypatch.setattr(daily, "make", lambda rhyme, day, out, style="2d", voice="kokoro", wide=False: str(vid))
     monkeypatch.setattr(daily.chiaki, "available", lambda: True)
     assert daily.main(["--rhyme", "twinkle", "--out", str(tmp_path), "--style", "3d", "--voice", "chiaki", "--no-send"]) == 0
     meta = json.loads((tmp_path / "meta.json").read_text())
     assert meta["video"] == vid.name and "CHiAKi" in meta["desc"] and meta["yt_title"].startswith("Twinkle Twinkle Little Star | 3D Nursery Rhymes")
     sent = {}
     monkeypatch.setattr(publish.youtube, "configured", lambda: False)
-    monkeypatch.setattr(publish.telegram, "send_video", lambda p, c, d: sent.update(path=p, details=d))
+    monkeypatch.setattr(publish.telegram, "send_video", lambda p, c, d, *wh: sent.update(path=p, details=d))
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:a")
     assert publish.main(["--meta", str(tmp_path / "meta.json")]) == 0
     assert sent["path"] == str(vid) and "CHiAKi" in sent["details"]

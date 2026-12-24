@@ -59,3 +59,28 @@ def test_plan_file_wins_and_has_no_repeats(tmp_path):
     assert plan.rhymes_for(dt.date(2026, 12, 25), "3d", 10, str(f)) == ["baa-baa", "twinkle"]
     assert len(plan.rhymes_for(dt.date(2026, 12, 26), "3d", 3, str(f))) == 3
     assert plan.planned(dt.date(2026, 12, 24)) is not None  # the real plan.json reads cleanly
+
+
+def test_compilation_joins_with_chapters(tmp_path):
+    import datetime as dt
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    from beebaaboo import compilation
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg")
+    for r in ("twinkle", "baa-baa", "old-macdonald-cow"):
+        d = tmp_path / "parts" / r
+        d.mkdir(parents=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=64x36:d=12:r=30", "-f", "lavfi",
+                        "-i", "sine=d=12", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                        str(d / "v.mp4")], check=True)
+        (d / "meta.json").write_text(json.dumps({"video": "v.mp4", "rhyme": r, "title": by_id(r)["title"]}))
+    path, meta = compilation.join(str(tmp_path / "parts"), str(tmp_path / "out"), dt.date(2026, 12, 24))
+    assert abs(compilation.duration(path) - 36) < 1
+    assert "0:00 Twinkle Twinkle Little Star\n0:12 Baa Baa Black Sheep\n0:24 Old MacDonald" in meta["desc"]
+    assert "#shorts" not in meta["yt_title"] + meta["desc"] and len(meta["yt_title"]) <= 100 and "CHiAKi" in meta["desc"]

@@ -71,7 +71,7 @@ def key(obj, frame, **props):
         obj.keyframe_insert(k, frame=frame)
 
 
-def setup(res_h, samples, fps, threads, out):
+def setup(res_h, samples, fps, threads, out, wide=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.fps = fps
@@ -95,7 +95,7 @@ def setup(res_h, samples, fps, threads, out):
         sc.render.threads_mode = "FIXED"
         sc.render.threads = threads
     sc.render.resolution_y = res_h
-    sc.render.resolution_x = res_h * 9 // 16
+    sc.render.resolution_x = res_h * 16 // 9 if wide else res_h * 9 // 16
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGB"

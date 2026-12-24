@@ -1,0 +1,179 @@
+name: Long rhyme video
+run-name: "Long rhyme video${{ inputs.upload == false && ' (test, no upload)' || '' }}"
+
+# One long 16:9 video of all the 3D rhymes in a row, with chapters, for watch time on long videos.
+#   make     builds each rhyme in 16:9 at the same time (3D, CHiAKi). No secrets.
+#   join     puts them together with ffmpeg. No secrets.
+#   publish  uploads it to YouTube and sends it to Telegram. Has the keys, runs only this repo's standard-library code.
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to YouTube (untick to only send it to Telegram)"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: long-video
+  cancel-in-progress: false
+
+env:
+  OPENUTAU_URL: https://github.com/chiakich/OpenUtau-chiaki/releases/download/v1.3.4/OpenUtau-Chiaki-cli-linux-x64.tar.gz
+  OPENUTAU_SHA256: 9886284189629e648af6329488f9a18093375be16c461288df7306255450900d
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      rhymes: ${{ steps.l.outputs.rhymes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: l
+        run: echo "rhymes=$(python3 -c 'import json; from beebaaboo.compilation import ORDER; print(json.dumps(list(ORDER)))')" >> "$GITHUB_OUTPUT"
+
+  make:
+    needs: list
+    name: make ${{ matrix.rhyme }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        rhyme: ${{ fromJSON(needs.list.outputs.rhymes) }}
+    env:
+      RHYME: ${{ matrix.rhyme }}
+      STYLE: 3d
+      VOICE: chiaki
+      WIDE3D: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-3d.txt
+
+      - name: Install ffmpeg, the lyrics font and libraries for Blender and OpenUtau
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg fonts-comfortaa libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libicu74
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt -r requirements-3d.txt
+
+      - name: Cache OpenUtau and the CHiAKi voice
+        id: ou
+        uses: actions/cache@v4
+        with:
+          path: openutau
+          key: openutau-chiaki-v1.3.4
+
+      - name: Download OpenUtau and the CHiAKi voice from the maker's release
+        if: steps.ou.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 4 -o /tmp/openutau.tar.gz "$OPENUTAU_URL"
+          echo "$OPENUTAU_SHA256  /tmp/openutau.tar.gz" | sha256sum -c -
+          mkdir -p openutau && tar -xzf /tmp/openutau.tar.gz -C openutau
+
+      - name: Point to OpenUtau
+        run: |
+          echo "OPENUTAU_CLI=$(realpath openutau/OpenUtau.Cli)" >> "$GITHUB_ENV"
+          echo "CHIAKI_SINGER=$(realpath openutau/Singers/Chiaki)" >> "$GITHUB_ENV"
+          chmod +x openutau/OpenUtau.Cli
+
+      - name: Make the 16:9 video
+        run: python -m beebaaboo.daily --out out --no-send
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ github.run_number }}-${{ matrix.rhyme }}
+          path: |
+            out/*.mp4
+            out/meta.json
+          retention-days: 3
+
+  join:
+    needs: make
+    if: always() && needs.make.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-${{ github.run_number }}-*
+          path: parts
+      - name: Join them with chapters
+        run: python3 -m beebaaboo.compilation --parts parts --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-${{ github.run_number }}
+          path: |
+            out/*.mp4
+            out/meta.json
+          retention-days: 7
+
+  publish:
+    needs: join
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-${{ github.run_number }}
+          path: out
+      - name: Upload to YouTube and send to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
+          YT_CLIENT_ID: ${{ inputs.upload != false && secrets.YT_CLIENT_ID || '' }}
+          YT_CLIENT_SECRET: ${{ inputs.upload != false && secrets.YT_CLIENT_SECRET || '' }}
+          YT_REFRESH_TOKEN: ${{ inputs.upload != false && secrets.YT_REFRESH_TOKEN || '' }}
+          YT_PRIVACY: public
+        run: python -m beebaaboo.publish --meta out/meta.json
+
+  alert:
+    needs: [make, join, publish]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Tell Telegram the run failed
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
+          curl -sS --fail --retry 3 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
+            --form-string "text=Bee Baa Boo: part of the long video run failed. The log says which step broke: ${RUN_URL}"

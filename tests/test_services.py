@@ -106,14 +106,14 @@ def test_daily_still_sends_telegram_when_youtube_fails(monkeypatch, tmp_path):
     vid = tmp_path / "v.mp4"
     vid.write_bytes(b"\x00" * 10)
     sent = {}
-    monkeypatch.setattr(daily, "make", lambda rhyme, day, out, style="2d", voice="kokoro": str(vid))
+    monkeypatch.setattr(daily, "make", lambda rhyme, day, out, style="2d", voice="kokoro", wide=False: str(vid))
     monkeypatch.setattr(daily.publish.youtube, "configured", lambda: True)
 
     def boom(*a, **k):
         raise RuntimeError("quota")
 
     monkeypatch.setattr(daily.publish.youtube, "upload", boom)
-    monkeypatch.setattr(daily.publish.telegram, "send_video", lambda p, c, d: sent.update(path=p, details=d))
+    monkeypatch.setattr(daily.publish.telegram, "send_video", lambda p, c, d, *wh: sent.update(path=p, details=d))
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
     assert daily.main(["--rhyme", "twinkle", "--out", str(tmp_path)]) == 0
     assert sent["path"] == str(vid) and "upload this one by hand" in sent["details"]

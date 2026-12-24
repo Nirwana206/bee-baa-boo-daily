@@ -58,13 +58,13 @@ def segments(rhyme, line_t, song_end, dur, shots):
     return [s for s in segs if s[1] - s[0] > 0.05]
 
 
-def build(rhyme_id, res, samples, fps, threads, out):
+def build(rhyme_id, res, samples, fps, threads, out, wide=False):
     from . import kit, sets  # imports bpy, which makes mathutils importable
     from mathutils import Vector
 
     rhyme = by_id(rhyme_id)
     beat, intro, dur, spans, line_t, song_end = timing(rhyme)
-    sc = kit.setup(res, samples, fps, threads, out)
+    sc = kit.setup(res, samples, fps, threads, out, wide)
     ctx = kit.Ctx(fps, beat, intro, dur, spans, line_t)
     M = kit.common()
     fn, variant = sets.SETS[rhyme_id]
@@ -72,7 +72,7 @@ def build(rhyme_id, res, samples, fps, threads, out):
     cams = []
     for i, (st, en, (lens, e0, t0, e1, t1)) in enumerate(segments(rhyme, line_t, song_end, dur, shots)):
         cd = kit.bpy.data.cameras.new(f"cam{i}")
-        cd.lens, cd.sensor_fit, cd.sensor_height, cd.shift_y = lens, "VERTICAL", 36, -0.08
+        cd.lens, cd.sensor_fit, cd.sensor_height, cd.shift_y = lens * (1.12 if wide else 1), "VERTICAL", 36, -0.08
         cd.clip_start, cd.clip_end = 0.05, 200
         cam = kit.link(kit.bpy.data.objects.new(f"cam{i}", cd))
         f0, f1 = max(1, int(st * fps) + 1), int(en * fps) + 1
@@ -106,11 +106,12 @@ def main(argv=None):
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--frames", default="", help="comma list of frames to render instead of all")
     ap.add_argument("--blend", default="")
+    ap.add_argument("--wide", action="store_true", default=os.environ.get("WIDE3D", "") == "1", help="16:9 instead of 9:16")
     a = ap.parse_args(argv)
     out = os.path.join(os.path.abspath(a.out), "")
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
-    sc, ctx = build(a.rhyme, a.res, a.samples, a.fps, a.threads, out)
+    sc, ctx = build(a.rhyme, a.res, a.samples, a.fps, a.threads, out, a.wide)
     print(f"[3d] built {a.rhyme}: {ctx.nfr} frames in {time.time() - t0:.0f}s", flush=True)
     import bpy
 

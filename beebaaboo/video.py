@@ -53,6 +53,8 @@ def _paste(frame, sprite, cx, cy, alpha=1.0):
 
 
 class Renderer:
+    W, H, PANEL_Y, PANEL_X = W, H, PANEL_Y, 50
+
     def __init__(self, rhyme, notes, total_beats, intro_beats, tail_beats, scenes, seed, gaps=None):
         self.r = rhyme
         self.notes = notes
@@ -90,17 +92,17 @@ class Renderer:
         self.dots = {r: _glow(r) for r in (2, 3, 4)}
         self.ball = _glow(6).resize((70, 70))
         self.float = [
-            (rnd.uniform(0, W), rnd.uniform(0, H * 0.75), rnd.choice((2, 3, 3, 4)), rnd.uniform(0, 6.3), rnd.uniform(8, 25))
+            (rnd.uniform(0, self.W), rnd.uniform(0, self.H * 0.75), rnd.choice((2, 3, 3, 4)), rnd.uniform(0, 6.3), rnd.uniform(8, 25))
             for _ in range(14)
         ]
-        shade = np.zeros((H, W, 4), np.uint8)
-        a = np.clip((np.arange(H) - 1250) / 670, 0, 1) ** 1.5 * 150
+        shade = np.zeros((self.H, self.W, 4), np.uint8)
+        a = np.clip((np.arange(self.H) - self.PANEL_Y + 200) / (self.H - self.PANEL_Y + 200), 0, 1) ** 1.5 * 150
         shade[..., 3] = a[:, None].astype(np.uint8)
         self.shade = Image.fromarray(shade, "RGBA")
         self.layouts = [self._layout(li) for li in range(len(lines))]
-        self.panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        self.panel = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
         ImageDraw.Draw(self.panel).rounded_rectangle(
-            [50, PANEL_Y, W - 50, PANEL_Y + 340], 60, fill=(25, 15, 60, 160), outline=(255, 255, 255, 90), width=4
+            [self.PANEL_X, self.PANEL_Y, self.W - self.PANEL_X, self.PANEL_Y + 340], 60, fill=(25, 15, 60, 160), outline=(255, 255, 255, 90), width=4
         )
         self.f_brand = _font(44)
 
@@ -118,13 +120,13 @@ class Renderer:
                     sum(f.getlength(shown(n["text"])) for n in row)
                     + sum(0 if n["text"].endswith("-") else 22 for n in row[:-1])
                 )
-            if max(widths) <= W - 170 or size <= 44:
+            if max(widths) <= self.W - 2 * self.PANEL_X - 70 or size <= 44:
                 break
             size -= 4
         pos = []
-        top = PANEL_Y + (88 if len(rows) == 2 else 150)
+        top = self.PANEL_Y + (88 if len(rows) == 2 else 150)
         for ri, row in enumerate(rows):
-            x = (W - widths[ri]) / 2
+            x = (self.W - widths[ri]) / 2
             for n in row:
                 w = f.getlength(shown(n["text"]))
                 pos.append((n, x, top + ri * 135, w))
@@ -135,9 +137,9 @@ class Renderer:
         f, pos = self.layouts[li]
         lay = self.panel.copy()
         d = ImageDraw.Draw(lay)
-        hi = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        hi = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
         dh = ImageDraw.Draw(hi)
-        clip = Image.new("L", (W, H), 0)
+        clip = Image.new("L", (self.W, self.H), 0)
         dc = ImageDraw.Draw(clip)
         ball = None
         for k, (n, x, y, w) in enumerate(pos):
@@ -178,11 +180,11 @@ class Renderer:
         bt = (t - self.intro) / self.beat
         if 0 <= bt and t < self.song_end:
             z += 0.004 * math.exp(-4 * (bt % 1))  # tiny pulse on the beat
-        cw, ch = W / z, H / z
-        cx = W / 2 + (W - cw) / 2 * px * (p - 0.5) * 1.6
-        cy = H / 2 + (H - ch) / 2 * py * (p - 0.5) * 1.6
+        cw, ch = self.W / z, self.H / z
+        cx = self.W / 2 + (self.W - cw) / 2 * px * (p - 0.5) * 1.6
+        cy = self.H / 2 + (self.H - ch) / 2 * py * (p - 0.5) * 1.6
         box = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
-        return img.resize((W, H), Image.BILINEAR, box=box)
+        return img.resize((self.W, self.H), Image.BILINEAR, box=box)
 
     def _title(self, frame, t):
         a = float(np.clip((self.intro + self.beat - t) / self.beat, 0, 1))
@@ -193,20 +195,20 @@ class Renderer:
         rows, cur = [], ""
         f = _font(96)
         for w in words:
-            if f.getlength((cur + " " + w).strip()) > W - 160 and cur:
+            if f.getlength((cur + " " + w).strip()) > self.W - 2 * self.PANEL_X - 60 and cur:
                 rows.append(cur)
                 cur = w
             else:
                 cur = (cur + " " + w).strip()
         rows.append(cur)
-        y0 = PANEL_Y + 40 + (2 - len(rows)) * 60
+        y0 = self.PANEL_Y + 40 + (2 - len(rows)) * 60
         for j, txt in enumerate(rows):
             p = float(np.clip((t - j * 0.18) / 0.45, 0, 1))
             s = 1 + 0.25 * math.sin(math.pi * p) * (1 - p)
             fs = _font(int(96 * s))
             al = int(255 * a * p)
             d.text(
-                ((W - fs.getlength(txt)) / 2, y0 + j * 120),
+                ((self.W - fs.getlength(txt)) / 2, y0 + j * 120),
                 txt,
                 font=fs,
                 fill=(255, 225, 90, al),
@@ -221,7 +223,7 @@ class Renderer:
             fs = _font(96 if j == 0 else 70)
             bounce = 18 * math.sin(p * math.pi)
             d.text(
-                ((W - fs.getlength(txt)) / 2, PANEL_Y + 60 + j * 130 - bounce),
+                ((self.W - fs.getlength(txt)) / 2, self.PANEL_Y + 60 + j * 130 - bounce),
                 txt,
                 font=fs,
                 fill=(255, 225, 90, int(255 * p)),
@@ -237,7 +239,7 @@ class Renderer:
             a = (t - self.segs[si][0]) / XFADE
             frame = Image.blend(self._view(si - 1, t), frame, float(np.clip(a, 0, 1)))
         for x, y, r, ph, sp in self.float:  # sparkles drifting up
-            yy = (y - t * sp) % (H * 0.8)
+            yy = (y - t * sp) % (self.H * 0.8)
             _paste(frame, self.dots[r], x + 12 * math.sin(t * 0.7 + ph), yy, 0.25 + 0.55 * (0.5 + 0.5 * math.sin(t * 3 + ph)))
         frame.alpha_composite(self.shade)
         first = self.line_t[0][0]
@@ -272,7 +274,7 @@ class Renderer:
                 "-pix_fmt",
                 "rgb24",
                 "-s",
-                f"{W}x{H}",
+                f"{self.W}x{self.H}",
                 "-r",
                 str(FPS),
                 "-i",

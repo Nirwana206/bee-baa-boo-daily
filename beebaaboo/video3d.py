@@ -22,7 +22,9 @@ def bloom(img, strength=0.35, threshold=0.72):
 
 
 class Renderer3D(video.Renderer):
-    def __init__(self, frames_dir, src_fps, *a, **kw):
+    def __init__(self, frames_dir, src_fps, *a, wide=False, **kw):
+        if wide:  # 16:9 for long videos, lyrics panel along the bottom
+            self.W, self.H, self.PANEL_Y, self.PANEL_X = 1920, 1080, 700, 300
         super().__init__(*a, **kw)
         self.files = sorted(f for f in os.listdir(frames_dir) if f.endswith(".png"))
         if not self.files:
@@ -36,5 +38,5 @@ class Renderer3D(video.Renderer):
         idx = min(int(round(t * self.src_fps)), len(self.files) - 1)
         if self._cache[0] != idx:
             im = Image.open(os.path.join(self.dir, self.files[idx])).convert("RGBA")
-            self._cache = (idx, bloom(im.resize((video.W, video.H), Image.LANCZOS)))
+            self._cache = (idx, bloom(im.resize((self.W, self.H), Image.LANCZOS)))
         return self._cache[1].copy()

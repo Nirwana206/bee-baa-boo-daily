@@ -88,13 +88,15 @@ def word_groups(notes):
     return out
 
 
-def render_3d(rhyme, frames_dir, fps):
+def render_3d(rhyme, frames_dir, fps, wide=False):
     """Renders the 3D frames in a separate Blender (bpy) process."""
     cmd = [sys.executable, "-m", "beebaaboo.threed.render", "--rhyme", rhyme["id"], "--out", frames_dir, "--fps", str(fps)]
+    if wide:
+        cmd.append("--wide")
     subprocess.run(cmd, check=True)  # noqa: S603 - fixed arguments
 
 
-def make(rhyme, day, outdir, style="2d", voice="kokoro"):
+def make(rhyme, day, outdir, style="2d", voice="kokoro", wide=False):
     os.makedirs(outdir, exist_ok=True)
     seed = int(day.strftime("%Y%m%d"))
     notes, total = parse(rhyme)
@@ -129,12 +131,12 @@ def make(rhyme, day, outdir, style="2d", voice="kokoro"):
         fps3d = int(os.environ.get("FPS3D", 24))
         frames = os.path.join(outdir, "frames3d")
         log("rendering 3D frames")
-        render_3d(rhyme, frames, fps3d)
-        rend = Renderer3D(frames, fps3d, rhyme, notes, total, INTRO_BEATS, TAIL_BEATS, {}, seed, gaps)
+        render_3d(rhyme, frames, fps3d, wide)
+        rend = Renderer3D(frames, fps3d, rhyme, notes, total, INTRO_BEATS, TAIL_BEATS, {}, seed, gaps, wide=wide)
         for k, tt in enumerate((t0 + 2 * beat, rend.song_end - 6 * beat)):
             rend.frame(int(tt * video.FPS)).save(os.path.join(outdir, f"scene-3d-{k}.jpg"), quality=90)
         log("putting lyrics on and encoding")
-        out = os.path.join(outdir, f"{day.isoformat()}-{rhyme['id']}-3d.mp4")
+        out = os.path.join(outdir, f"{day.isoformat()}-{rhyme['id']}-3d{'-wide' if wide else ''}.mp4")
         rend.encode(wav, out, log)
         return out
     log("drawing scenes")
@@ -154,6 +156,8 @@ def main(argv=None):
     ap.add_argument("--date", default=None)
     ap.add_argument("--out", default="out")
     ap.add_argument("--no-send", action="store_true")
+    ap.add_argument("--wide", action="store_true", default=os.environ.get("WIDE3D", "") == "1",
+                    help="16:9 3D, for joining into a long video")
     ap.add_argument("--style", choices=("2d", "3d"), default=os.environ.get("STYLE", "").strip().lower() or "2d")
     ap.add_argument("--voice", choices=("kokoro", "chiaki"), default=os.environ.get("VOICE", "").strip().lower() or "kokoro")
     a = ap.parse_args(argv)
@@ -163,7 +167,7 @@ def main(argv=None):
         raise SystemExit(f"{rhyme['id']} has no 3D version yet")
     if a.voice == "chiaki" and not chiaki.available():
         raise SystemExit("CHiAKi is not set up (OPENUTAU_CLI and CHIAKI_SINGER)")
-    path = make(rhyme, day, a.out, a.style, a.voice)
+    path = make(rhyme, day, a.out, a.style, a.voice, a.wide and a.style == "3d")
     log(f"made {path} ({os.path.getsize(path) / 1e6:.1f} MB)")
     yt_title, desc, tags = youtube_text(rhyme, a.style, a.voice)
     meta = {"video": os.path.basename(path), "rhyme": rhyme["id"], "title": rhyme["title"], "yt_title": yt_title, "desc": desc,

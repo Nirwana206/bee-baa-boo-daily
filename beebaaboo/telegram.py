@@ -35,7 +35,7 @@ def _call(token, method, fields, files=None, timeout=300):
     return out
 
 
-def send_video(path, caption, details):
+def send_video(path, caption, details, wh=(1080, 1920)):
     token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
     chat = os.environ["TELEGRAM_CHAT_ID"].strip()
     size = os.path.getsize(path)
@@ -44,7 +44,7 @@ def send_video(path, caption, details):
             _call(
                 token,
                 "sendVideo",
-                {"chat_id": chat, "caption": caption[:1024], "supports_streaming": "true", "width": "1080", "height": "1920"},
+                {"chat_id": chat, "caption": caption[:1024], "supports_streaming": "true", "width": str(wh[0]), "height": str(wh[1])},
                 {"video": (os.path.basename(path), f.read(), "video/mp4")},
             )
     else:

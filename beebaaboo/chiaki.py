@@ -13,9 +13,9 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
+from .credits import CHIAKI as CREDIT
 from .rhymes import splits_word
 
-CREDIT = "Singing voice: CHiAKi (千亞紀)"
 PHONEMIZER = "OpenUtau.Core.DiffSinger.DiffSingerEnglishPhonemizer"
 TICKS = 480  # per quarter note
 LETTERS = {"E": "ee", "I": "eye", "O": "oh", "A": "ay"}  # spelled-out letters like E-I-E-I-O
