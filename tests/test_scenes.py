@@ -7,7 +7,9 @@ from beebaaboo.rhymes import RHYMES
 from beebaaboo.stage import Stage
 
 # Old MacDonald videos share their drawings, so one animal covers the shared scenes quickly.
-IDS = sorted({r["id"] for r in RHYMES if not r["id"].startswith("old-macdonald-")}) + ["old-macdonald-pig", "old-macdonald-duck"]
+# Newer rhymes are 3D only and have no 2D drawings.
+IDS = sorted({r["id"] for r in RHYMES if not r["id"].startswith("old-macdonald-") and r["id"] in scenes.BUILDERS}) + [
+    "old-macdonald-pig", "old-macdonald-duck"]
 
 
 @pytest.mark.parametrize("rid", IDS)

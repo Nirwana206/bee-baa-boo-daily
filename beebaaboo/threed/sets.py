@@ -468,6 +468,156 @@ def old_macdonald(ctx, M, variant="cow"):
     }
 
 
+# ------------------------------------------------------------------ itsy bitsy spider
+
+
+class Spider:
+    """A round purple spider with big eyes and eight wiggly legs, facing the camera (-y)."""
+
+    def __init__(self, name, loc, ctx, M, size=0.32):
+        self.ctx = ctx
+        self.root = kit.empty(name, loc)
+        self.root.scale = (size,) * 3
+        body_m = kit.mat("spider", (0.45, 0.22, 0.75), 0.45, coat=0.4, sheen=0.6)
+        self.body = kit.sphere(f"{name}_body", (0, 0, 0), (1.0, 0.85, 0.95), body_m, parent=self.root, seg=40, rings=20)
+        kit.sphere(f"{name}_tuft", (0, -0.05, 0.95), (0.18, 0.18, 0.22), body_m, parent=self.root, seg=16, rings=8)
+        self.face = kit.Face(self.body, kit.sphere_front(1.0), M, 0.34, 0.18, (0.2, 0.27), -0.3, 0.22, cheek=(0.55, -0.2),
+                             cheek_size=0.14, smile=0.07, line=0.03, name=f"{name}_f")
+        leg_m = kit.mat("spider_leg", (0.32, 0.15, 0.55), 0.5)
+        self.legs = []
+        for sx in (-1, 1):
+            for k, z in enumerate((0.35, 0.1, -0.15, -0.4)):
+                e = kit.empty(f"{name}_leg{sx}{k}", (0.78 * sx, 0.05, z), parent=self.root)
+                kit.arc(f"{name}_l{sx}{k}", [(0, 0, 0), (0.45 * sx, 0, 0.3), (0.85 * sx, 0, -0.05), (1.0 * sx, 0, -0.35)],
+                        0.075, leg_m, e)
+                self.legs.append((e, sx, k))
+        self.path = []  # (t0, t1, start, end, spin) moves; holds still between them
+        self.climbing = []
+        ctx.on(self._anim)
+
+    def _where(self, t):
+        pos, spin = None, 0.0
+        for t0, t1, a, b, sp in self.path:
+            if t < t0:
+                break
+            p = smooth((t - t0) / max(t1 - t0, 1e-3)) if sp == 0 else min(1.0, (t - t0) / max(t1 - t0, 1e-3))
+            pos = V(*a).lerp(V(*b), p)
+            spin = sp * p if t < t1 else 0.0
+        return pos, spin
+
+    def _anim(self, f, t):
+        c = self.ctx
+        pos, spin = self._where(t)
+        if pos is None:
+            pos = self.root.location.copy()
+        climb = any(t0 <= t <= t1 for t0, t1 in self.climbing)
+        bob = 0.04 * math.sin(t * 14) if climb else 0.03 * c.pulse(t)
+        key(self.root, f, location=pos + V(0, 0, bob))
+        key(self.root, f, rotation_euler=(0, spin, math.radians(8) * c.sway(t)))
+        for e, sx, k in self.legs:
+            ph = (k + (sx > 0)) % 2 * math.pi
+            amp = 0.45 if climb else 0.12
+            speed = 14 if climb else 4
+            key(e, f, rotation_euler=(0, sx * amp * math.sin(t * speed + ph), 0))
+        self.face.animate(f, t, c.sing(t))
+
+
+def itsy_bitsy(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.25, 0.6, 0.22))
+    gz = land.z(0, 2.5)
+    kit.flowers(land, ctx, n=40, area_xy=(-3.5, 3.5, 0.5, 2.6), avoid=((0.9, 2.1, 1.0),))
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    kit.tree("tree_l", (-3.6, 4.5, land.z(-3.6, 4.5) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.tree("tree_r", (4.2, 5.5, land.z(4.2, 5.5) - 0.1), size=1.0, rnd=ctx.rnd)
+    # the cottage wall, its gutter and the water spout
+    wall = kit.mat("cottage_wall", (0.98, 0.88, 0.72), 0.85)
+    kit.box("wall", (0, 3.4, gz + 2.0), (6.0, 0.6, 4.6), wall, bevel=0.05)
+    kit.box("eave", (0, 3.15, gz + 4.35), (6.6, 1.2, 0.25), kit.mat("eave", (0.85, 0.3, 0.25), 0.5, coat=0.3), bevel=0.05)
+    glass = kit.mat("cottage_glass", (0.6, 0.85, 1.0), 0.1, coat=1)
+    frame = kit.mat("cottage_frame", (1, 1, 1), 0.5)
+    kit.box("win_frame", (-1.6, 3.08, gz + 2.4), (1.3, 0.06, 1.2), frame)
+    kit.box("win", (-1.6, 3.05, gz + 2.4), (1.1, 0.06, 1.0), glass)
+    kit.box("win_box", (-1.6, 2.9, gz + 1.72), (1.4, 0.3, 0.25), kit.mat("win_box", (0.55, 0.35, 0.2), 0.7))
+    for i in range(5):
+        kit.sphere(f"win_fl{i}", (-2.15 + i * 0.28, 2.85, gz + 1.95), 0.11, kit.mat(f"winfl{i}", ((1, 0.5, 0.7), (1, 0.85, 0.3))[i % 2],
+                   0.5, emit=((1, 0.5, 0.7), (1, 0.85, 0.3))[i % 2], strength=0.4), seg=12, rings=6)
+    kit.box("door", (-0.4 + 2.6, 3.06, gz + 0.95), (0.9, 0.06, 1.9), kit.mat("cottage_door", (0.3, 0.55, 0.75), 0.6), bevel=0.03)
+    metal = kit.mat("spout", (0.55, 0.75, 0.85), 0.25, metal=0.6, coat=0.5)
+    px, py = 0.9, 2.95
+    kit.cylinder("pipe", (px, py, gz + 2.25), 0.13, 4.0, metal, seg=24)
+    kit.box("gutter", (0, 2.95, gz + 4.2), (6.4, 0.3, 0.18), metal, bevel=0.04)
+    kit.cylinder("pipe_foot", (px, py - 0.25, gz + 0.3), 0.15, 0.55, metal, seg=24, rot=(math.radians(90), 0, 0))
+    puddle = kit.cylinder("puddle", (px, 2.0, gz + 0.02), 0.9, 0.02, kit.mat("puddle", (0.35, 0.65, 0.95), 0.05, coat=1.0), seg=40)
+    # rain clouds, rain and the sun
+    grey = kit.clouds(ctx, ((-0.5, 4.5, gz + 6.0, 1.1), (2.2, 5.0, gz + 6.4, 1.3)), color=(0.55, 0.58, 0.68),
+                      glow=(0.3, 0.32, 0.4), strength=0.1, drift=0.0)
+    drop_m = kit.mat("drop", (0.55, 0.8, 1.0), 0.05, emit=(0.4, 0.7, 1.0), strength=0.6, coat=1.0)
+    drops = []
+    for i in range(48):
+        x, y = ctx.rnd.uniform(-2.6, 3.8), ctx.rnd.uniform(1.0, 2.8)
+        d = kit.sphere(f"drop{i}", (x, y, gz + 3), (0.03, 0.03, 0.1), drop_m, seg=10, rings=6)
+        d.visible_shadow = False
+        drops.append((d, x, y, ctx.rnd.uniform(0, 5.5)))
+    sun_m = kit.mat("sunball", (1.0, 0.78, 0.2), 0.3, emit=(1.0, 0.7, 0.15), strength=1.2, coat=0.5)
+    sun_pos = V(2.3, 5.5, gz + 6.4)
+    sun = kit.empty("sunroot", sun_pos)
+    ball = kit.sphere("sun_ball", (0, 0, 0), 1.0, sun_m, parent=sun, seg=40, rings=20)
+    ball.visible_shadow = False
+    sun_face = kit.Face(ball, kit.sphere_front(1.0), M, 0.3, 0.15, (0.1, 0.15), -0.22, 0.25, cheek=(0.5, -0.15), cheek_size=0.12,
+                        smile=0.08, line=0.03, name="sun_f")
+    rays = kit.empty("sun_rays", (0, 0.1, 0), parent=sun)
+    for i in range(12):
+        a = i * math.pi / 6
+        r = kit.cylinder(f"ray{i}", (1.45 * math.cos(a), 0, 1.45 * math.sin(a)), 0.16, 0.6, sun_m, parent=rays, seg=12, r2=0.0,
+                         rot=(0, -a + math.pi / 2, 0))
+        r.visible_shadow = False
+    spider = Spider("spider", (px, py - 0.4, gz + 0.35), ctx, M)
+    sy = py - 0.42
+    L0, L1, L2, L3 = (ctx.line(i) for i in range(4))
+    bottom, top = (px, sy, gz + 0.5), (px, sy, gz + 3.5)
+    ground = (px - 0.1, 2.0, gz + 0.32)
+    spider.path = [
+        (0.0, 0.01, bottom, bottom, 0),
+        (L0, L1 - 0.3, bottom, top, 0),
+        (L1 + 2.2, L1 + 2.9, top, (px, sy - 0.15, gz + 0.45), 0),  # washed down the spout
+        (L1 + 2.9, L1 + 3.4, (px, sy - 0.15, gz + 0.45), ground, 2 * math.pi),  # tumbles out onto the grass
+        (L3 - 0.4, L3 + 0.3, ground, bottom, 0),
+        (L3 + 0.3, ctx.dur - 1.6, bottom, top, 0),
+    ]
+    spider.climbing = [(L0, L1 - 0.3), (L3 + 0.3, ctx.dur - 1.6)]
+    rain_in, rain_out = L1 - 0.4, L2 + 0.4
+
+    @ctx.on
+    def _weather(f, t):
+        wet = window(t, rain_in, rain_out, 0.6)
+        for k, root in enumerate(grey):
+            key(root, f, scale=(max(wet, 0.001),) * 3)
+        for d, x, y, ph in drops:
+            z = gz + 5.5 - ((t * 7 + ph) % 5.5)
+            key(d, f, location=(x, y, z))
+            key(d, f, scale=(0.03 * wet + 0.0005, 0.03 * wet + 0.0005, 0.1 * wet + 0.0005))
+        pud = smooth((t - (L1 + 1.0)) / 1.5) * (1 - smooth((t - (L2 + 1.0)) / 3.0))
+        key(puddle, f, scale=(max(pud, 0.001), max(pud, 0.001), 1))
+        shine = smooth((t - (L2 - 0.4)) / 0.8)
+        rise = (1 - shine) * -2.5
+        key(sun, f, location=sun_pos + V(0, 0, rise + 0.08 * math.sin(t * 2)))
+        key(sun, f, scale=(max(shine * 1.0, 0.001),) * 3)
+        key(rays, f, rotation_euler=(0, t * 0.5, 0))
+        sun_face.animate(f, t, ctx.sing(t) if L2 <= t < L3 else 0.0)
+
+    return {
+        "intro": [(26, (0.6, -5.5, gz + 2.2), (0.6, 3.0, gz + 1.8), (0.7, -4.6, gz + 1.9), (0.8, 3.0, gz + 1.5))],
+        "spout": [
+            (32, (px, -1.6, gz + 1.0), (px, py, gz + 0.9), (px, -1.6, gz + 3.2), (px, py, gz + 3.3)),
+            (30, (px - 1.2, -1.7, gz + 1.0), (px, py, gz + 0.9), (px - 0.6, -1.6, gz + 3.3), (px, py, gz + 3.4)),
+        ],
+        "rain": [(26, (0.5, -3.6, gz + 2.5), (px, py, gz + 2.2), (0.6, -3.2, gz + 2.0), (px, py, gz + 1.5))],
+        "sun": [(24, (0.4, -3.8, gz + 1.7), (1.4, 3.5, gz + 3.5), (0.6, -3.5, gz + 1.9), (1.5, 3.5, gz + 3.6))],
+        "end": [(26, (px, -4.0, gz + 3.8), (px, py, gz + 3.2), (px, -4.6, gz + 3.9), (px, py, gz + 3.0))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -475,6 +625,7 @@ SETS = {
     "row-boat": (row_boat, None),
     "hot-cross-buns": (hot_cross_buns, None),
     "london-bridge": (london_bridge, None),
+    "itsy-bitsy-spider": (itsy_bitsy, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

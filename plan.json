@@ -1,4 +1,16 @@
 {
- "2026-12-24": ["baa-baa", "mary-lamb", "row-boat", "hot-cross-buns", "london-bridge", "old-macdonald-cow",
-                "old-macdonald-pig", "old-macdonald-duck", "old-macdonald-horse"]
+ "2026-12-24": [
+  "baa-baa",
+  "mary-lamb",
+  "row-boat",
+  "hot-cross-buns",
+  "london-bridge",
+  "old-macdonald-cow",
+  "old-macdonald-pig",
+  "old-macdonald-duck",
+  "old-macdonald-horse"
+ ],
+ "2026-12-25": [
+  "itsy-bitsy-spider"
+ ]
 }

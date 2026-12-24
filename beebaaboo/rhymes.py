@@ -274,6 +274,31 @@ for name, ipa, snd, sipa, desc in ANIMALS:
     )
 
 
+# ------------------------------------------------------------------ newer rhymes, 3D only
+
+RHYMES.append(
+    {
+        "id": "itsy-bitsy-spider",
+        "title": "The Itsy Bitsy Spider",
+        "key": "G",
+        "bpm": 120,
+        "window": 1.5,
+        "cast": "a friendly little purple spider with big eyes, a garden water spout, rain clouds and a smiling sun",
+        "scenes": {
+            "spout": "a friendly little spider climbing up a shiny garden water spout on a cottage wall",
+            "rain": "rain pouring from a grey cloud and washing the little spider out of the water spout",
+            "sun": "a big smiling sun coming out and drying up the puddles in the garden",
+        },
+        "lines": [
+            L("spout", 7, "The|ðə|D4|0.5 it-|ˈɪt|G4|1 sy|si|G4|0.5 bit-|bˈɪt|G4|1 sy|si|A4|0.5 spi-|spˈaɪ|B4|1.5 der|dɚ|B4|1 climbed|klˈaɪmd|B4|0.5 up|ˈʌp|A4|1 the|ðə|G4|0.5 wa-|wˈɔː|A4|1 ter|ɾɚ|B4|0.5 spout.|spˈaʊt|G4|3"),
+            L("rain", 4, "Down|dˈaʊn|B4|1.5 came|kˈeɪm|B4|1 the|ðə|C5|0.5 rain|ɹˈeɪn|D5|2.5 and|ænd|D5|0.5 washed|wˈɑːʃt|C5|1 the|ðə|B4|0.5 spi-|spˈaɪ|C5|1 der|dɚ|D5|0.5 out!|ˈaʊt|B4|3"),
+            L("sun", 4, "Out|ˈaʊt|G4|1.5 came|kˈeɪm|G4|1 the|ðə|A4|0.5 sun|sˈʌn|B4|2.5 and|ænd|B4|0.5 dried|dɹˈaɪd|A4|1 up|ˈʌp|G4|0.5 all|ˈɔːl|A4|1 the|ðə|B4|0.5 rain,|ɹˈeɪn|G4|2"),
+            L("spout", 8, "And|ænd|D4|0.5 the|ðə|D4|0.5 it-|ˈɪt|G4|1 sy|si|G4|0.5 bit-|bˈɪt|G4|1 sy|si|A4|0.5 spi-|spˈaɪ|B4|1.5 der|dɚ|B4|1 climbed|klˈaɪmd|B4|0.5 up|ˈʌp|A4|1 the|ðə|G4|0.5 spout|spˈaʊt|A4|1 a-|ɐ|B4|0.5 gain!|ɡˈɛn|G4|3"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
