@@ -41,7 +41,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VIDEOS_PER_DAY: "1" # used on days that plan.json doesn't list
+  # New videos only: a day that plan.json doesn't list makes nothing. Raise this to rotate through old rhymes again.
+  VIDEOS_PER_DAY: "0"
   OPENUTAU_URL: https://github.com/chiakich/OpenUtau-chiaki/releases/download/v1.3.4/OpenUtau-Chiaki-cli-linux-x64.tar.gz
   OPENUTAU_SHA256: 9886284189629e648af6329488f9a18093375be16c461288df7306255450900d
 
@@ -83,11 +84,12 @@ jobs:
         run: |
           if [ -n "$RHYME" ]; then list="[\"$RHYME\"]"; else list=$(python3 -m beebaaboo.plan --style "$STYLE" --count "$COUNT"); fi
           echo "today's rhymes: $list"
+          if [ "$list" = "[]" ]; then echo "nothing new planned for today"; fi
           echo "rhymes=$list" >> "$GITHUB_OUTPUT"
 
   make:
     needs: check
-    if: needs.check.outputs.skip != 'true'
+    if: needs.check.outputs.skip != 'true' && needs.check.outputs.rhymes != '[]'
     name: make ${{ matrix.rhyme }}
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -173,7 +175,7 @@ jobs:
   publish:
     needs: [check, make]
     # each video goes out on its own, so one failed video doesn't hold back the others
-    if: always() && needs.check.result == 'success' && needs.check.outputs.skip != 'true'
+    if: always() && needs.check.result == 'success' && needs.check.outputs.skip != 'true' && needs.check.outputs.rhymes != '[]'
     name: publish ${{ matrix.rhyme }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15

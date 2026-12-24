@@ -16,9 +16,8 @@ import subprocess
 from .credits import CHIAKI
 from .plan import IST
 
-# spread the Old MacDonald verses out between the other songs
-ORDER = ("twinkle", "baa-baa", "old-macdonald-cow", "mary-lamb", "row-boat", "old-macdonald-pig", "hot-cross-buns",
-         "london-bridge", "old-macdonald-duck", "old-macdonald-sheep", "old-macdonald-horse")
+# each song once: only one Old MacDonald animal, since the others are the same song
+ORDER = ("twinkle", "baa-baa", "old-macdonald-cow", "mary-lamb", "row-boat", "hot-cross-buns", "london-bridge")
 
 
 def stamp(sec):
@@ -72,7 +71,7 @@ def join(parts, out_dir, day):
         with open(m) as f:
             meta = json.load(f)
         metas[meta["rhyme"]] = (os.path.join(os.path.dirname(m), meta["video"]), meta["title"])
-    order = [r for r in ORDER if r in metas] + sorted(r for r in metas if r not in ORDER)
+    order = [r for r in ORDER if r in metas]
     if len(order) < 3:
         raise SystemExit(f"only {len(order)} videos to join; YouTube chapters need at least 3")
     os.makedirs(out_dir, exist_ok=True)
