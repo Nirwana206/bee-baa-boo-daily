@@ -1,4 +1,5 @@
 name: Daily rhyme video
+run-name: "Daily rhyme video${{ github.event_name == 'workflow_dispatch' && inputs.upload == false && ' (test, no upload)' || '' }}"
 
 # Two jobs, so the programs that make the video never see the keys:
 #   make     builds the video (3D, sung by CHiAKi through OpenUtau). No secrets.
@@ -6,7 +7,10 @@ name: Daily rhyme video
 #            runs only this repo's standard-library code.
 on:
   schedule:
-    - cron: "30 0 * * *" # 00:30 UTC = 6:00 AM in India
+    # GitHub sometimes starts scheduled runs late or skips them, more often on the hour and half hour.
+    # So there are two tries; the second makes nothing if today's video already went out.
+    - cron: "17 0 * * *" # 00:17 UTC = 5:47 AM in India
+    - cron: "47 1 * * *" # 01:47 UTC = 7:17 AM in India, backup
   workflow_dispatch:
     inputs:
       rhyme:
@@ -36,7 +40,31 @@ env:
   OPENUTAU_SHA256: 9886284189629e648af6329488f9a18093375be16c461288df7306255450900d
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      skip: ${{ steps.today.outputs.skip }}
+    steps:
+      - name: Has today's video already been made?
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(date -u -d "$(TZ=Asia/Kolkata date +%Y-%m-%d) 00:00 +0530" +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?created=%3E%3D$since&per_page=50" \
+            --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select((.display_title | contains(\"test\")) | not)
+                   | select(.conclusion == \"success\" or .status == \"in_progress\" or .status == \"queued\")] | length")
+          echo "other runs today since $since: $n"
+          if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+
   make:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
