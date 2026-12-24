@@ -618,6 +618,153 @@ def itsy_bitsy(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ are you sleeping, brother john
+
+
+def _zzz(name, loc, ctx, t_in, t_out):
+    """Little floating z's over a sleeper."""
+    m = kit.emissive("zzz", (0.3, 0.45, 0.95), 1.6)
+    out = []
+    for i in range(3):
+        cu = kit.bpy.data.curves.new(f"{name}{i}", "FONT")
+        cu.body, cu.extrude, cu.align_x, cu.size = "z", 0.03, "CENTER", 0.55
+        o = kit.link(kit.bpy.data.objects.new(f"{name}{i}", cu))
+        o.data.materials.append(m)
+        o.rotation_euler = (math.radians(90), 0, 0)
+        o.visible_shadow = False
+        out.append(o)
+
+    @ctx.on
+    def _anim(f, t):
+        vis = window(t, t_in, t_out, 0.4)
+        for i, o in enumerate(out):
+            p = ((t * 0.45) + i / 3) % 1
+            key(o, f, location=loc + V(0.25 * p + 0.08 * math.sin(t * 2 + i), 0, 0.9 * p))
+            key(o, f, scale=(max(vis * (0.6 + 0.6 * p) * math.sin(math.pi * p), 0.001),) * 3)
+
+
+def are_you_sleeping(ctx, M, variant=None):
+    kit.day_look(warm=True)
+    land = Land(center=(0, 14, -26), radius=26, grass=(0.3, 0.6, 0.25))
+    kit.clouds(ctx, ((-3, 18, 6, 1.4), (5, 20, 7, 1.5)), color=(1, 1, 1), glow=(1, 0.85, 0.85), strength=0.25)
+    # the bedroom: floor, a back wall with a window, a side wall and a rug
+    wood = kit.mat("floor", (0.72, 0.5, 0.32), 0.55, coat=0.2)
+    kit.box("floor", (0, -1.5, -0.05), (18, 9.5, 0.1), wood)
+    wall = kit.mat("bedroom_wall", (0.72, 0.82, 0.98), 0.85)
+    wx0, wx1, wz0, wz1 = 0.6, 2.4, 1.2, 3.2  # the window opening
+    wh = 8.0
+    kit.box("wall_l", ((-9 + wx0) / 2, 3.2, wh / 2), (wx0 + 9, 0.4, wh), wall)
+    kit.box("wall_r", ((wx1 + 9) / 2, 3.2, wh / 2), (9 - wx1, 0.4, wh), wall)
+    kit.box("wall_b", ((wx0 + wx1) / 2, 3.2, wz0 / 2), (wx1 - wx0, 0.4, wz0), wall)
+    kit.box("wall_t", ((wx0 + wx1) / 2, 3.2, (wz1 + wh) / 2), (wx1 - wx0, 0.4, wh - wz1), wall)
+    frame = kit.mat("win_white", (1, 1, 1), 0.5)
+    for nm, loc, sc in (("fr_b", (1.5, 2.95, wz0), (2.0, 0.15, 0.12)), ("fr_t", (1.5, 2.95, wz1), (2.0, 0.15, 0.12)),
+                        ("fr_l", (wx0, 2.95, 2.2), (0.12, 0.15, 2.1)), ("fr_r", (wx1, 2.95, 2.2), (0.12, 0.15, 2.1)),
+                        ("fr_m", (1.5, 2.95, 2.2), (0.06, 0.1, 2.0))):
+        kit.box(nm, loc, sc, frame)
+    curtain = kit.striped("curtain", (1.0, 0.75, 0.4), (1.0, 0.95, 0.85), 10.0, axis="Z")
+    for sx, x in ((-1, wx0 - 0.25), (1, wx1 + 0.25)):
+        kit.sphere(f"curtain{sx}", (x, 2.85, 2.3), (0.3, 0.12, 1.25), curtain, seg=24, rings=12)
+    kit.cylinder("rug", (-0.3, 0.3, 0.005), 1.6, 0.02, kit.dotted("rug", (0.95, 0.5, 0.55), (1, 0.9, 0.6), scale=6.0), seg=48)
+    for i, (x, z) in enumerate(((-3.0, 2.8), (-2.2, 3.4), (3.4, 3.0))):
+        kit.puffy_star(f"wallstar{i}", kit.mat("wallstar", (1.0, 0.85, 0.3), 0.4, emit=(1, 0.8, 0.3), strength=0.6),
+                       depth=0.1, back=0.05, n=60, rings=5).location = (x, 2.98, z)
+        kit.bpy.data.objects[f"wallstar{i}"].scale = (0.22,) * 3
+    kit.area("room", (-0.5, -3.0, 4.2), (math.radians(40), 0, 0), 700, 5, (1.0, 0.9, 0.8))
+    kit.point("lamp", (-3.0, 1.6, 1.6), 60, (1.0, 0.75, 0.45), size=0.4)
+    # the bed
+    bedwood = kit.mat("bed", (0.95, 0.65, 0.4), 0.5, coat=0.3)
+    bx, by = -1.6, 1.7
+    kit.box("bed_base", (bx, by, 0.25), (2.6, 1.3, 0.4), bedwood, bevel=0.05)
+    kit.box("headboard", (bx - 1.3, by, 0.8), (0.15, 1.35, 1.5), bedwood, bevel=0.05)
+    kit.box("footboard", (bx + 1.3, by, 0.55), (0.15, 1.35, 0.9), bedwood, bevel=0.05)
+    kit.box("mattress", (bx, by, 0.55), (2.5, 1.2, 0.25), kit.mat("sheet", (0.97, 0.97, 1.0), 0.8), bevel=0.06)
+    kit.sphere("pillow", (bx - 0.95, by + 0.1, 0.8), (0.32, 0.5, 0.16), kit.mat("pillow", (1, 1, 1), 0.8, sheen=0.6))
+    kit.box("blanket", (bx + 0.35, by - 0.02, 0.72), (1.75, 1.3, 0.14), kit.striped("blanket", (0.35, 0.6, 0.95), (0.95, 0.95, 1.0), 9.0),
+            bevel=0.06)
+    john = Child("john", (bx - 0.6, by + 0.05, 0.6), ctx, M, outfit=(0.45, 0.7, 0.95), dots=(1, 1, 1), hair="short", pose="sit",
+                 scale=0.85, sings=False, blink_off=0.4)
+    cap = kit.striped("nightcap", (0.35, 0.6, 0.95), (1, 1, 1), 8.0, axis="Z")
+    kit.cylinder("cap", (0.05, 0.1, 0.55), 0.42, 0.55, cap, parent=john.head, seg=32, r2=0.08, rot=(math.radians(15), math.radians(-25), 0))
+    kit.sphere("cap_pom", (0.2, 0.2, 0.85), 0.11, kit.mat("pom", (1, 1, 1), 0.9, sheen=1.0), parent=john.head)
+    sister = Child("sister", (0.35, 1.2, 0), ctx, M, outfit=(1.0, 0.5, 0.65), dots=(1, 1, 1), hair="pigtails", dress=True,
+                   rot_z=math.radians(-35), scale=0.95, blink_off=1.3)
+    L = [ctx.line(i) for i in range(8)]
+    wake = L[5] - 0.2
+    sister.wave_win = [(L[1] - 0.2, L[2] - 0.3, 0), (L[4] - 0.2, L[5], 0), (ctx.dur - 2.5, ctx.dur + 1, 1)]
+    john.wave_win = [(wake + 0.4, wake + 2.4, 0), (wake + 0.4, wake + 2.4, 1), (ctx.dur - 2.5, ctx.dur + 1, 0)]
+    _zzz("zzz", V(bx - 0.4, by - 0.3, 2.05), ctx, 0.0, wake)
+
+    def _sleepy(f, t):
+        asleep = 1 - smooth((t - wake) / 0.6)
+        key(john.root, f, rotation_euler=(-0.35 * asleep, 0, 0))  # leaning back on the pillow
+        key(john.neck, f, rotation_euler=(0.1, 0.35 * asleep + (1 - asleep) * 0.05 * math.sin(t * 1.4),
+                                          math.radians(6) * math.sin(t * 0.7)))
+        for lid in john.face.lids:
+            if asleep > 0.5:
+                key(lid, f, scale=(1, 1, 0.08))
+        if asleep < 0.5 and t < wake + 1.2:  # a big yawn as he wakes
+            y = math.sin(math.pi * min(1, (t - wake) / 1.2))
+            key(john.face.mouth, f, scale=(john.face.mw * 0.9, 0.02, 0.01 + 0.9 * john.face.size * y))
+
+    john.extra = _sleepy
+    # outside: the bell tower and the morning sun
+    tx, ty = 1.5, 7.5
+    tz = land.z(tx, ty) - 0.2
+    stone = kit.mat("tower", (0.96, 0.9, 0.8), 0.85)
+    kit.box("tower", (tx, ty, tz + 1.6), (1.4, 1.4, 3.2), stone)
+    for sx in (-1, 1):
+        kit.box(f"tower_post{sx}", (tx + 0.6 * sx, ty, tz + 3.75), (0.2, 1.4, 1.1), stone)
+    kit.box("tower_cap", (tx, ty, tz + 4.35), (1.6, 1.6, 0.15), stone)
+    kit.cylinder("tower_roof", (tx, ty, tz + 4.95), 1.15, 1.1, kit.mat("tower_roof", (0.85, 0.3, 0.28), 0.5, coat=0.3), seg=4,
+                 r2=0.0, smooth_shade=False, rot=(0, 0, math.radians(45)))
+    pivot = kit.empty("bell_pivot", (tx, ty - 0.1, tz + 4.2))
+    gold = kit.mat("bellgold", (1.0, 0.75, 0.25), 0.25, metal=0.9, coat=0.5)
+    kit.cylinder("bell", (0, 0, -0.45), 0.42, 0.75, gold, parent=pivot, seg=32, r2=0.18)
+    kit.torus("bell_lip", (0, 0, -0.82), 0.42, 0.06, gold, parent=pivot)
+    kit.sphere("clapper", (0, 0, -0.85), 0.09, kit.mat("clapper", (0.5, 0.35, 0.2), 0.4, metal=0.6), parent=pivot)
+    kit.house("cottage1", (-3.5, 9.5, land.z(-3.5, 9.5) - 0.1), wall=(1.0, 0.9, 0.75), roof=(0.3, 0.5, 0.8), size=1.2)
+    kit.tree("tree1", (4.5, 9, land.z(4.5, 9) - 0.1), size=1.3, rnd=ctx.rnd)
+    sun_m = kit.mat("morning_sun", (1.0, 0.8, 0.35), 0.3, emit=(1.0, 0.7, 0.3), strength=3.0)
+    sunball = kit.sphere("morning_sun", (3.6, 16, 2.0), 1.1, sun_m, seg=32, rings=16)
+    sunball.visible_shadow = False
+    notes = [kit.music_note(f"bnote{i}", (tx, ty - 0.4, tz + 4.0), c) for i, c in
+             enumerate(((1, 0.5, 0.6), (0.5, 0.7, 1.0), (1, 0.85, 0.3), (0.6, 0.9, 0.5)))]
+    ringing = [(L[2] - 0.2, L[4]), (L[6] - 0.2, L[7] + 4.5)]
+
+    @ctx.on
+    def _bells(f, t):
+        r = max(window(t, a, b, 0.4) for a, b in ringing)
+        key(pivot, f, rotation_euler=(math.radians(28) * r * math.sin(t * math.pi / ctx.beat), 0, 0))
+        up = smooth((t - L[4]) / 6.0)
+        key(sunball, f, location=(3.6, 16, 1.0 + 4.5 * up))
+        for i, n in enumerate(notes):
+            p = ((t * 0.5) + i / 4) % 1
+            a = i * math.pi / 2 + 0.6
+            key(n, f, location=(tx + 1.4 * p * math.cos(a), ty - 0.6, tz + 4.0 + 1.2 * p * math.sin(a) + 0.5 * p))
+            key(n, f, scale=(max(r * math.sin(math.pi * p) * 1.3, 0.001),) * 3)
+
+    head = V(bx - 0.6, by, 1.85)
+    bell = V(tx, ty, tz + 3.8)
+    return {
+        "intro": [(26, (-0.3, -6.0, 2.4), (-0.3, 2.0, 1.4), (-0.5, -5.0, 2.2), (-0.5, 2.0, 1.3))],
+        "bed": [(28, head + V(1.0, -3.6, 0.0), head + V(0, 0, -0.35), head + V(0.7, -3.1, 0.0), head + V(0, 0, -0.3))],
+        "sister": [
+            (27, (0.2, -3.0, 1.7), (-0.6, 1.4, 1.2), (-0.1, -2.6, 1.6), (-0.6, 1.4, 1.2)),
+            (28, (1.6, -2.6, 1.8), (-0.5, 1.5, 1.2), (1.2, -2.3, 1.7), (-0.5, 1.5, 1.2)),
+        ],
+        "bells": [
+            (30, (tx, 0.2, 2.0), bell, (tx, 1.0, 2.05), bell),
+            (34, (tx - 0.3, 0.8, 2.1), bell, (tx + 0.2, 1.4, 2.1), bell),
+        ],
+        "awake": [
+            (30, head + V(0.8, -3.0, 0.0), head + V(0, 0, -0.2), head + V(0.5, -2.6, 0.0), head + V(0, 0, -0.15)),
+            (26, (0.0, -4.0, 2.0), (-0.7, 1.5, 1.2), (0.2, -4.6, 2.1), (-0.7, 1.5, 1.2)),
+        ],
+        "end": [(26, (0.0, -5.0, 2.2), (-0.4, 2.0, 1.3), (0.0, -5.8, 2.4), (-0.4, 2.0, 1.3))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -626,6 +773,7 @@ SETS = {
     "hot-cross-buns": (hot_cross_buns, None),
     "london-bridge": (london_bridge, None),
     "itsy-bitsy-spider": (itsy_bitsy, None),
+    "are-you-sleeping": (are_you_sleeping, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

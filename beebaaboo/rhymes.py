@@ -299,6 +299,34 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "are-you-sleeping",
+        "title": "Are You Sleeping, Brother John",
+        "key": "F",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a sleepy little boy in a night cap, his big sister, a cosy bedroom and a church bell tower outside the window",
+        "scenes": {
+            "bed": "a little boy in a striped night cap fast asleep in a cosy bed while his sister peeks in",
+            "sister": "a cheerful little girl gently waking her sleepy brother in his bed",
+            "bells": "a church bell tower outside a bedroom window, its golden bell swinging in the morning sun",
+            "awake": "the little boy sitting up in bed, stretching and smiling as the morning sun shines in",
+        },
+        "lines": [
+            L("bed", 4, "Are|ɑːɹ|F4|1 you|juː|G4|1 sleep-|slˈiː|A4|1 ing,|pɪŋ|F4|1 are|ɑːɹ|F4|1 you|juː|G4|1 sleep-|slˈiː|A4|1 ing,|pɪŋ|F4|1"),
+            L("sister", 3, "Broth-|bɹˈʌ|A4|1 er|ðɚ|A#4|1 John,|dʒˈɑːn|C5|2 Broth-|bɹˈʌ|A4|1 er|ðɚ|A#4|1 John?|dʒˈɑːn|C5|2"),
+            L("bells", 6, "Morn-|mˈɔːɹ|C5|0.5 ing|nɪŋ|D5|0.5 bells|bˈɛlz|C5|0.5 are|ɑːɹ|A#4|0.5 ring-|ɹˈɪŋ|A4|1 ing,|ɪŋ|F4|1 morn-|mˈɔːɹ|C5|0.5 ing|nɪŋ|D5|0.5 bells|bˈɛlz|C5|0.5 are|ɑːɹ|A#4|0.5 ring-|ɹˈɪŋ|A4|1 ing,|ɪŋ|F4|1"),
+            L("bells", 3, "Ding,|dˈɪŋ|F4|1 dang,|dˈæŋ|C4|1 dong!|dˈɔːŋ|F4|2 Ding,|dˈɪŋ|F4|1 dang,|dˈæŋ|C4|1 dong!|dˈɔːŋ|F4|2"),
+            L("sister", 4, "Are|ɑːɹ|F4|1 you|juː|G4|1 sleep-|slˈiː|A4|1 ing,|pɪŋ|F4|1 are|ɑːɹ|F4|1 you|juː|G4|1 sleep-|slˈiː|A4|1 ing,|pɪŋ|F4|1"),
+            L("awake", 3, "Broth-|bɹˈʌ|A4|1 er|ðɚ|A#4|1 John,|dʒˈɑːn|C5|2 Broth-|bɹˈʌ|A4|1 er|ðɚ|A#4|1 John?|dʒˈɑːn|C5|2"),
+            L("bells", 6, "Morn-|mˈɔːɹ|C5|0.5 ing|nɪŋ|D5|0.5 bells|bˈɛlz|C5|0.5 are|ɑːɹ|A#4|0.5 ring-|ɹˈɪŋ|A4|1 ing,|ɪŋ|F4|1 morn-|mˈɔːɹ|C5|0.5 ing|nɪŋ|D5|0.5 bells|bˈɛlz|C5|0.5 are|ɑːɹ|A#4|0.5 ring-|ɹˈɪŋ|A4|1 ing,|ɪŋ|F4|1"),
+            L("awake", 3, "Ding,|dˈɪŋ|F4|1 dang,|dˈæŋ|C4|1 dong!|dˈɔːŋ|F4|2 Ding,|dˈɪŋ|F4|1 dang,|dˈæŋ|C4|1 dong!|dˈɔːŋ|F4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
