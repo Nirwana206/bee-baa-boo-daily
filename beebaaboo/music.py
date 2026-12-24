@@ -135,9 +135,41 @@ def _active_rms(x):
     return float(np.sqrt((loud**2).mean())) if len(loud) else 1e-9
 
 
-def mix(tr, secs, lead24, dbl24=None):
-    """Mix in float with headroom; no saturation. Loudness and peak limiting happen in master()."""
-    lead = sosfilt(butter(2, 140, "highpass", fs=SR, output="sos"), resample_poly(lead24, 147, 80))
+def _peak_eq(x, f0, db, q=1.0):
+    """One bell-shaped EQ band (the usual biquad from the Audio EQ Cookbook)."""
+    a = 10 ** (db / 40)
+    w = 2 * math.pi * f0 / SR
+    al = math.sin(w) / (2 * q)
+    b = np.array([1 + al * a, -2 * math.cos(w), 1 - al * a])
+    d = np.array([1 + al / a, -2 * math.cos(w), 1 - al / a])
+    return sosfilt(np.concatenate([b / d[0], d / d[0]])[None, :], x)
+
+
+def _level(x, ratio=2.5, win=0.03):
+    """Gentle compression so quiet syllables come up next to loud ones."""
+    k = max(1, int(win * SR))
+    env = np.sqrt(np.convolve(x**2, np.ones(k) / k, mode="same")) + 1e-9
+    thr = _active_rms(x) * 0.7
+    g = np.where(env > thr, (env / thr) ** (1 / ratio - 1), 1.0)
+    g = np.convolve(g, np.ones(k) / k, mode="same")
+    return x * g
+
+
+def _ratio(src):
+    g = math.gcd(SR, int(src))
+    return SR // g, int(src) // g
+
+
+def mix(tr, secs, lead24, dbl24=None, lead_sr=24000, clear=False):
+    """Mix in float with headroom; no saturation. Loudness and peak limiting happen in master().
+    clear=True puts the voice further over the music, with less echo, steadier syllables and a little more presence."""
+    up = lead24 if lead_sr == SR else resample_poly(lead24, *_ratio(lead_sr))
+    lead = sosfilt(butter(2, 140, "highpass", fs=SR, output="sos"), up)
+    if clear:
+        lead = _level(lead)
+        lead = _peak_eq(lead, 3000, 3.0, 0.9)  # where consonants and words sit
+        lead = _peak_eq(lead, 300, -2.0, 1.0)  # less boom
+
     n = tr.n
     vl = np.zeros(n)
     vl[: min(len(lead), n)] = lead[:n]
@@ -147,14 +179,15 @@ def mix(tr, secs, lead24, dbl24=None):
         vl[: len(dbl)] += dbl * 0.25
         vr[: len(dbl)] += np.roll(dbl, int(0.025 * SR)) * 0.2
     music = (tr.L + tr.R) / 2
-    g = _active_rms(vl) / max(_active_rms(music), 1e-9) * 10 ** (-7 / 20)  # music sits 7 dB under the voice
+    under = 10 if clear else 7
+    g = _active_rms(vl) / max(_active_rms(music), 1e-9) * 10 ** (-under / 20)  # music sits under the voice
     L, R = tr.L * g, tr.R * g
     rng = np.random.default_rng(7)
     t = np.arange(int(1.4 * SR)) / SR
     ir = np.convolve(rng.standard_normal(len(t)) * np.exp(-t / 0.3), np.ones(16) / 16, mode="same")
     ir = sosfilt(butter(2, [200, 6000], "bandpass", fs=SR, output="sos"), ir)
     ir /= np.sqrt(np.sum(ir**2))
-    rev = fftconvolve((vl + vr) / 2 * 0.12 + (L + R) / 2 * 0.05, ir)[:n]
+    rev = fftconvolve((vl + vr) / 2 * (0.06 if clear else 0.12) + (L + R) / 2 * 0.05, ir)[:n]
     L = L + vl + rev
     R = R + vr + np.roll(rev, int(0.011 * SR))
     out = np.stack([L, R], 1)[: int(SR * secs)]

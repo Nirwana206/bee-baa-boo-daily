@@ -29,7 +29,33 @@ def test_segments_cover_the_whole_video():
 
 def test_3d_title_and_pick():
     title, _, tags = daily.youtube_text(by_id("baa-baa"), "3d")
-    assert title.startswith("Baa Baa Black Sheep 3D |") and "3d animation" in tags
+    assert title.startswith("Baa Baa Black Sheep | 3D Nursery Rhymes for Kids |") and "3d nursery rhymes" in tags
+    assert len(title) <= 100 and len(tags) <= 500
     import datetime as dt
 
     assert daily.pick(dt.date(2026, 12, 24), "3d")["id"] in RHYMES_3D
+
+
+def test_pick_gives_different_videos_each_slot():
+    import datetime as dt
+
+    day = dt.date(2026, 12, 25)
+    ids = [daily.pick(day, "3d", k, 10)["id"] for k in range(10)]
+    assert len(set(ids)) == 10
+    assert daily.pick(day, "3d") == daily.pick(day, "3d", 0, 1)
+    import pytest
+    with pytest.raises(ValueError):
+        daily.pick(day, "3d", 0, len(RHYMES_3D) + 1)
+
+
+def test_plan_file_wins_and_has_no_repeats(tmp_path):
+    import datetime as dt
+    import json
+
+    from beebaaboo import plan
+
+    f = tmp_path / "plan.json"
+    f.write_text(json.dumps({"2026-12-25": ["baa-baa", "twinkle"]}))
+    assert plan.rhymes_for(dt.date(2026, 12, 25), "3d", 10, str(f)) == ["baa-baa", "twinkle"]
+    assert len(plan.rhymes_for(dt.date(2026, 12, 26), "3d", 3, str(f))) == 3
+    assert plan.planned(dt.date(2026, 12, 24)) is not None  # the real plan.json reads cleanly

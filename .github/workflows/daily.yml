@@ -1,9 +1,10 @@
 name: Daily rhyme video
 run-name: "Daily rhyme video${{ github.event_name == 'workflow_dispatch' && inputs.upload == false && ' (test, no upload)' || '' }}"
 
-# Two jobs, so the programs that make the video never see the keys:
-#   make     builds the video (3D, sung by CHiAKi through OpenUtau). No secrets.
-#   publish  takes only the finished video, uploads it to YouTube and sends it to Telegram. Has the keys,
+# The programs that make the videos never see the keys:
+#   check    picks today's rhymes (plan.json for the date, else the rotation) and skips a backup run that isn't needed.
+#   make     builds each video at the same time (3D, sung by CHiAKi through OpenUtau). No secrets.
+#   publish  takes only the finished videos, uploads them to YouTube and sends them to Telegram. Has the keys,
 #            runs only this repo's standard-library code.
 on:
   schedule:
@@ -25,6 +26,10 @@ on:
         description: "chiaki (real singing voice) or kokoro (old voice)"
         required: false
         default: "chiaki"
+      count:
+        description: "How many different videos to make when the date isn't in plan.json"
+        required: false
+        default: "1"
       upload:
         description: "Upload to YouTube (untick to only send it to Telegram)"
         type: boolean
@@ -36,6 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  VIDEOS_PER_DAY: "1" # used on days that plan.json doesn't list
   OPENUTAU_URL: https://github.com/chiakich/OpenUtau-chiaki/releases/download/v1.3.4/OpenUtau-Chiaki-cli-linux-x64.tar.gz
   OPENUTAU_SHA256: 9886284189629e648af6329488f9a18093375be16c461288df7306255450900d
 
@@ -45,8 +51,10 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
     outputs:
       skip: ${{ steps.today.outputs.skip }}
+      rhymes: ${{ steps.pick.outputs.rhymes }}
     steps:
       - name: Has today's video already been made?
         id: today
@@ -62,15 +70,36 @@ jobs:
           echo "other runs today since $since: $n"
           if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
 
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Pick today's rhymes
+        id: pick
+        env:
+          RHYME: ${{ github.event.inputs.rhyme }}
+          COUNT: ${{ github.event.inputs.count || env.VIDEOS_PER_DAY }}
+          STYLE: ${{ github.event.inputs.style || '3d' }}
+        run: |
+          if [ -n "$RHYME" ]; then list="[\"$RHYME\"]"; else list=$(python3 -m beebaaboo.plan --style "$STYLE" --count "$COUNT"); fi
+          echo "today's rhymes: $list"
+          echo "rhymes=$list" >> "$GITHUB_OUTPUT"
+
   make:
     needs: check
     if: needs.check.outputs.skip != 'true'
+    name: make ${{ matrix.rhyme }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 100
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        rhyme: ${{ fromJSON(needs.check.outputs.rhymes) }}
     env:
-      RHYME: ${{ github.event.inputs.rhyme }}
+      RHYME: ${{ matrix.rhyme }}
       STYLE: ${{ github.event.inputs.style || '3d' }}
       VOICE: ${{ github.event.inputs.voice || 'chiaki' }}
     steps:
@@ -134,7 +163,7 @@ jobs:
       - name: Keep the video for 7 days
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ github.run_number }}
+          name: video-${{ github.run_number }}-${{ matrix.rhyme }}
           path: |
             out/*.mp4
             out/meta.json
@@ -142,11 +171,19 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: make
+    needs: [check, make]
+    # each video goes out on its own, so one failed video doesn't hold back the others
+    if: always() && needs.check.result == 'success' && needs.check.outputs.skip != 'true'
+    name: publish ${{ matrix.rhyme }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        rhyme: ${{ fromJSON(needs.check.outputs.rhymes) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -158,7 +195,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: video-${{ github.run_number }}
+          name: video-${{ github.run_number }}-${{ matrix.rhyme }}
           path: out
 
       - name: Upload to YouTube and send to Telegram
@@ -187,4 +224,4 @@ jobs:
           [ -n "$TELEGRAM_BOT_TOKEN" ] || { echo "No Telegram token, can't send the alert"; exit 0; }
           curl -sS --fail --retry 3 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
-            --form-string "text=Bee Baa Boo: today's video run failed, so no video went out. The log says which step broke: ${RUN_URL}"
+            --form-string "text=Bee Baa Boo: one or more of today's videos didn't go out. The log says which one and which step broke: ${RUN_URL}"

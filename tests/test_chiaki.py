@@ -45,7 +45,7 @@ def test_no_send_writes_meta_and_publish_reads_it(monkeypatch, tmp_path):
     monkeypatch.setattr(daily.chiaki, "available", lambda: True)
     assert daily.main(["--rhyme", "twinkle", "--out", str(tmp_path), "--style", "3d", "--voice", "chiaki", "--no-send"]) == 0
     meta = json.loads((tmp_path / "meta.json").read_text())
-    assert meta["video"] == vid.name and "CHiAKi" in meta["desc"] and meta["yt_title"].startswith("Twinkle Twinkle Little Star 3D")
+    assert meta["video"] == vid.name and "CHiAKi" in meta["desc"] and meta["yt_title"].startswith("Twinkle Twinkle Little Star | 3D Nursery Rhymes")
     sent = {}
     monkeypatch.setattr(publish.youtube, "configured", lambda: False)
     monkeypatch.setattr(publish.telegram, "send_video", lambda p, c, d: sent.update(path=p, details=d))

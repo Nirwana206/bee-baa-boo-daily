@@ -16,7 +16,8 @@ import time
 import soundfile as sf
 
 from . import chiaki, music, publish, scenes, singer, video
-from .rhymes import RHYMES, by_id, parse, splits_word
+from .plan import pick
+from .rhymes import RHYMES, by_id, parse, shown, splits_word
 from .threed import RHYMES_3D
 
 INTRO_BEATS, TAIL_BEATS = 4, 4
@@ -27,25 +28,47 @@ def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def pick(day, style="2d"):
-    order = list(RHYMES) if style == "2d" else [by_id(r) for r in RHYMES_3D]
-    random.Random(2026).shuffle(order)
-    return order[day.toordinal() % len(order)]
+def lyrics(rhyme):
+    """The words of the song, one sung line per row."""
+    notes, _ = parse(rhyme)
+    rows = []
+    for li in range(len(rhyme["lines"])):
+        row = ""
+        for n in (n for n in notes if n["line"] == li and n["pitch"] != "R"):
+            row += shown(n["text"]) + ("" if n["text"].endswith("-") else " ")
+        rows.append(row.strip())
+    return "\n".join(rows)
 
 
 def youtube_text(rhyme, style="2d", voice="kokoro"):
-    title = rhyme["title"].split(" (")[0]
-    yt_title = f"{title}{' 3D' if style == '3d' else ''} | Nursery Rhymes for Kids | Bee Baa Boo #shorts"
+    """Title, description and tags written for parents searching for the rhyme. Nothing in them names another channel."""
+    name = rhyme["title"]
+    song = name.split(" (")[0]
+    animal = name.split(" (")[1].rstrip(")").lower() if " (" in name else ""
+    kind = "3D Nursery Rhymes" if style == "3d" else "Nursery Rhymes"
+    yt_title = f"{name} | {kind} for Kids | Bee Baa Boo #shorts"
+    intro = f"Sing along to {song} with Bee Baa Boo!"
+    if animal:
+        intro += f" This is the {animal} verse, with its farm sounds."
+    if style == "3d":
+        intro += " Our own 3D characters act out the song."
     desc = (
-        f"Sing along to {title} with Bee Baa Boo! The words light up as they are sung, so little ones can "
-        f"follow along.\n\n#nurseryrhymes #kidssongs #singalong #shorts"
+        f"{intro} The words light up as they are sung, so toddlers and preschoolers can follow along and learn "
+        f"the song.\n\n"
+        f"Lyrics:\n{lyrics(rhyme)}\n\n"
+        f"New nursery rhymes and kids songs on Bee Baa Boo. Subscribe to sing along with us!\n\n"
+        f"#nurseryrhymes #kidssongs #toddlersongs #{''.join(song.lower().split())} #shorts"
     )
     if voice == "chiaki":
         desc += f"\n\n{chiaki.CREDIT}"
-    tags = "nursery rhymes, kids songs, sing along, toddler songs, " + title.lower()
+    tags = [song.lower(), f"{song.lower()} song", f"{song.lower()} nursery rhyme", "nursery rhymes", "nursery rhymes for kids",
+            "kids songs", "songs for toddlers", "toddler songs", "baby songs", "preschool songs", "sing along",
+            "songs with lyrics", "bee baa boo"]
+    if animal:
+        tags += [f"{animal} song", "farm animals song", "animal sounds"]
     if style == "3d":
-        tags += ", 3d animation, 3d cartoon"
-    return yt_title, desc, tags
+        tags += ["3d nursery rhymes", "3d animation for kids", "3d cartoon"]
+    return yt_title, desc, ", ".join(tags)
 
 
 def word_groups(notes):
@@ -88,12 +111,16 @@ def make(rhyme, day, outdir, style="2d", voice="kokoro"):
         syl.append((words.get(i, n["ph"]), t0 + n["start"] * beat, n["beats"] * beat * gap, music.freq(n["pitch"])))
     log(f"singing {rhyme['title']} ({len(syl)} notes) with {voice}")
     if voice == "chiaki":
-        lead = chiaki.sing(rhyme, notes, INTRO_BEATS, log)
+        lead = chiaki.sing(rhyme, notes, INTRO_BEATS, log, sr_out=music.SR)
     else:
         lead = singer.sing(syl, voice="af_heart", formant=1.07)
     tr, secs = music.backing(rhyme, notes, total, INTRO_BEATS, TAIL_BEATS)
     raw = os.path.join(outdir, "audio-mix.wav")
-    sf.write(raw, music.mix(tr, secs, lead), music.SR, subtype="FLOAT")
+    if voice == "chiaki":
+        mixed = music.mix(tr, secs, lead, lead_sr=music.SR, clear=True)
+    else:
+        mixed = music.mix(tr, secs, lead)
+    sf.write(raw, mixed, music.SR, subtype="FLOAT")
     wav = os.path.join(outdir, "audio.wav")
     music.master(raw, wav)
     if style == "3d":
