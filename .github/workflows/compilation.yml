@@ -149,6 +149,7 @@ jobs:
 
   publish:
     needs: join
+    if: always() && needs.join.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -176,7 +177,7 @@ jobs:
 
   alert:
     needs: [make, join, publish]
-    if: failure()
+    if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
