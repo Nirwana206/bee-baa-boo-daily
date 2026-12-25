@@ -1,7 +1,8 @@
 """Read the channel's public views and subscribers, write stats/channel.json and send a short Telegram summary.
 
 Needs YT_API_KEY (an API key restricted to YouTube Data API v3). The channel comes from YT_CHANNEL_ID, or the
-channel id saved in stats/channel.json by an earlier run, or (first run) the account behind the upload token.
+channel id saved in stats/channel.json by an earlier run, or (first run) the channel of a video in YT_KNOWN_VIDEO_IDS,
+or the account behind the upload token.
 The previous stats/channel.json gives the "since last time" numbers. Nothing secret is ever logged.
 """
 
@@ -42,6 +43,15 @@ def _valid_id(cid):
 
 def channel_id(prev):
     for cid in (os.environ.get("YT_CHANNEL_ID", "").strip(), (prev or {}).get("channelId", "")):
+        if _valid_id(cid):
+            return cid
+    for vid in os.environ.get("YT_KNOWN_VIDEO_IDS", "").replace(",", " ").split():
+        try:
+            items = _get("videos", {"part": "snippet", "id": vid}).get("items", [])
+        except RuntimeError as e:
+            print(f"Couldn't read video {vid}: {e}")
+            continue
+        cid = items[0]["snippet"].get("channelId", "") if items else ""
         if _valid_id(cid):
             return cid
     if youtube.configured():

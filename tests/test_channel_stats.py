@@ -57,3 +57,17 @@ def test_stats_file_and_summary(tmp_path, monkeypatch):
     assert s["videos"][0]["prevViews"] is None and s["videos"][1]["prevViews"] == 90
     text = channel_stats.summary(s)
     assert "Subscribers: 12 (+2)" in text and "Twinkle: 100 (+10)" in text and "Baa Baa: 200 (new)" in text
+
+
+def test_channel_id_from_known_video(monkeypatch):
+    calls = []
+
+    def fake_get(path, params, token=None):
+        calls.append((path, params))
+        return {"items": [{"snippet": {"channelId": "UCxyz_123"}}]} if params["id"] == "v2" else {"items": []}
+
+    monkeypatch.setattr(channel_stats, "_get", fake_get)
+    monkeypatch.delenv("YT_CHANNEL_ID", raising=False)
+    monkeypatch.setenv("YT_KNOWN_VIDEO_IDS", "v1, v2")
+    assert channel_stats.channel_id(None) == "UCxyz_123"
+    assert [c[1]["id"] for c in calls] == ["v1", "v2"]
