@@ -9,9 +9,11 @@ run-name: "Daily rhyme video${{ github.event_name == 'workflow_dispatch' && inpu
 on:
   schedule:
     # GitHub sometimes starts scheduled runs late or skips them, more often on the hour and half hour.
-    # So there are two tries; the second makes nothing if today's video already went out.
+    # So there are four tries; a later one makes nothing if today's videos already went out (see the check job).
     - cron: "17 0 * * *" # 00:17 UTC = 5:47 AM in India
     - cron: "47 1 * * *" # 01:47 UTC = 7:17 AM in India, backup
+    - cron: "23 3 * * *" # 03:23 UTC = 8:53 AM in India, backup
+    - cron: "41 5 * * *" # 05:41 UTC = 11:11 AM in India, last backup
   workflow_dispatch:
     inputs:
       rhyme:
