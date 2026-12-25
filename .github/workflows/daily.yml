@@ -9,7 +9,8 @@ run-name: "Daily rhyme video${{ github.event_name == 'workflow_dispatch' && inpu
 on:
   schedule:
     # GitHub sometimes starts scheduled runs late or skips them, more often on the hour and half hour.
-    # So there are four tries; a later one makes nothing if today's videos already went out (see the check job).
+    # So there are four tries; a later one makes nothing if any real run already started today, even a failed one,
+    # so a video never goes up twice (a failed run sends a Telegram alert instead).
     - cron: "17 0 * * *" # 00:17 UTC = 5:47 AM in India
     - cron: "47 1 * * *" # 01:47 UTC = 7:17 AM in India, backup
     - cron: "23 3 * * *" # 03:23 UTC = 8:53 AM in India, backup
@@ -69,7 +70,7 @@ jobs:
           since=$(date -u -d "$(TZ=Asia/Kolkata date +%Y-%m-%d) 00:00 +0530" +%Y-%m-%dT%H:%M:%SZ)
           n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?created=%3E%3D$since&per_page=50" \
             --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select((.display_title | contains(\"test\")) | not)
-                   | select(.conclusion == \"success\" or .status == \"in_progress\" or .status == \"queued\")] | length")
+                   | select(.conclusion != \"cancelled\" and .conclusion != \"skipped\")] | length")
           echo "other runs today since $since: $n"
           if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
 
