@@ -29,6 +29,10 @@ on:
         description: "chiaki (real singing voice) or kokoro (old voice)"
         required: false
         default: "chiaki"
+      rhymes:
+        description: "Several rhymes at once, comma separated (overrides rhyme and plan.json), e.g. abc-song,colours-song"
+        required: false
+        default: ""
       count:
         description: "How many different videos to make when the date isn't in plan.json"
         required: false
@@ -82,10 +86,13 @@ jobs:
         id: pick
         env:
           RHYME: ${{ github.event.inputs.rhyme }}
+          RHYMES: ${{ github.event.inputs.rhymes }}
           COUNT: ${{ github.event.inputs.count || env.VIDEOS_PER_DAY }}
           STYLE: ${{ github.event.inputs.style || '3d' }}
         run: |
-          if [ -n "$RHYME" ]; then list="[\"$RHYME\"]"; else list=$(python3 -m beebaaboo.plan --style "$STYLE" --count "$COUNT"); fi
+          if [ -n "$RHYMES" ]; then list=$(python3 -m beebaaboo.plan --only "$RHYMES")
+          elif [ -n "$RHYME" ]; then list="[\"$RHYME\"]"
+          else list=$(python3 -m beebaaboo.plan --style "$STYLE" --count "$COUNT"); fi
           echo "today's rhymes: $list"
           if [ "$list" = "[]" ]; then echo "nothing new planned for today"; fi
           echo "rhymes=$list" >> "$GITHUB_OUTPUT"

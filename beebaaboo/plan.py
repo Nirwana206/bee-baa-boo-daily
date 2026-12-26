@@ -57,7 +57,16 @@ def main(argv=None):
     ap.add_argument("--date", default=None)
     ap.add_argument("--style", default="3d")
     ap.add_argument("--count", type=int, default=1)
+    ap.add_argument("--only", default="", help="comma separated rhyme ids to make instead of the plan")
     a = ap.parse_args(argv)
+    if a.only:
+        ids = [r.strip() for r in a.only.split(",") if r.strip()]
+        for r in ids:
+            by_id(r)
+        if len(set(ids)) != len(ids) or not 0 < len(ids) <= MAX_PER_DAY:
+            raise SystemExit(f"--only needs 1 to {MAX_PER_DAY} different rhymes")
+        print(json.dumps(ids))
+        return 0
     day = dt.date.fromisoformat(a.date) if a.date else dt.datetime.now(IST).date()
     print(json.dumps(rhymes_for(day, a.style, a.count)))
     return 0
