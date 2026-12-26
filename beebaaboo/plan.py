@@ -15,6 +15,7 @@ from .rhymes import RHYMES, by_id
 from .threed import RHYMES_3D
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+MAX_PER_DAY = 10  # YouTube refused the 11th upload in 24 hours; a long video that day counts as one of these
 PLAN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plan.json")
 
 
@@ -39,6 +40,8 @@ def planned(day, path=PLAN):
         by_id(r)  # fails loudly on a typo
     if len(set(ids)) != len(ids):
         raise ValueError(f"plan.json repeats a rhyme on {day}")
+    if len(ids) > MAX_PER_DAY:
+        raise ValueError(f"plan.json has {len(ids)} videos on {day}; YouTube takes at most {MAX_PER_DAY} a day")
     return list(ids)
 
 

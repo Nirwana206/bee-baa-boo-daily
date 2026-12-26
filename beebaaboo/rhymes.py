@@ -355,6 +355,33 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "abc-song",
+        "title": "The ABC Song",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl and her teddy bear with big colourful alphabet blocks that light up letter by letter",
+        "scenes": {
+            "row1": "big colourful alphabet blocks A to G on the grass",
+            "row2": "alphabet blocks H to P lighting up one by one",
+            "row3": "alphabet blocks Q to V bouncing as they are sung",
+            "row4": "alphabet blocks W, X, Y and Z",
+            "sing": "a little girl and her teddy bear singing in front of the whole alphabet",
+        },
+        "lines": [
+            L("row1", 7, "A|ˈeɪ|C4|1 B|bˈiː|C4|1 C|sˈiː|G4|1 D|dˈiː|G4|1 E|ˈiː|A4|1 F|ˈɛf|A4|1 G,|dʒˈiː|G4|2"),
+            L("row2", 9, "H|ˈeɪtʃ|F4|1 I|ˈaɪ|F4|1 J|dʒˈeɪ|E4|1 K|kˈeɪ|E4|1 L|ˈɛl|D4|0.5 M|ˈɛm|D4|0.5 N|ˈɛn|D4|0.5 O|ˈoʊ|D4|0.5 P,|pˈiː|C4|2"),
+            L("row3", 3, "Q|kjˈuː|G4|1 R|ˈɑːɹ|G4|1 S,|ˈɛs|F4|2 T|tˈiː|E4|1 U|jˈuː|E4|1 V,|vˈiː|D4|2"),
+            L("row4", 3, "dou-|dˈʌ|G4|0.5 ble|bəl|G4|0.5 U,|jˈuː|G4|1 X,|ˈɛks|F4|2 Y|wˈaɪ|E4|1 and|ænd|E4|1 Z.|zˈiː|D4|2"),
+            L("sing", 4, "Now|nˈaʊ|C4|1 I|ˈaɪ|C4|1 know|nˈoʊ|G4|1 my|maɪ|G4|1 A|ˈeɪ|A4|1 B|bˈiː|A4|1 Cs,|sˈiːz|G4|2"),
+            L("sing", 4, "Next|nˈɛkst|F4|1 time|tˈaɪm|F4|1 won't|wˈoʊnt|E4|1 you|juː|E4|1 sing|sˈɪŋ|D4|1 with|wɪð|D4|1 me?|mˈiː|C4|3"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

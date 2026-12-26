@@ -874,6 +874,103 @@ def rain_rain(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ the abc song
+
+
+def _letter(name, ch, loc, size, material, parent=None):
+    cu = kit.bpy.data.curves.new(name, "FONT")
+    cu.body, cu.extrude, cu.align_x, cu.align_y, cu.size = ch, 0.04, "CENTER", "CENTER", size
+    o = kit.link(kit.bpy.data.objects.new(name, cu))
+    o.data.materials.append(material)
+    o.parent = parent
+    o.location = loc
+    o.rotation_euler = (math.radians(90), 0, 0)
+    return o
+
+
+def abc_song(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.28, 0.62, 0.25))
+    gz = land.z(0, 2.5)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    kit.tree("abc_tree_l", (-5.2, 5.5, land.z(-5.2, 5.5) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("abc_tree_r", (5.4, 6.0, land.z(5.4, 6.0) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.flowers(land, ctx, n=40, area_xy=(-4.5, 4.5, -0.5, 1.6))
+    cols = [(1.0, 0.4, 0.45), (1.0, 0.65, 0.25), (1.0, 0.85, 0.3), (0.45, 0.8, 0.4), (0.35, 0.65, 1.0), (0.65, 0.45, 0.95)]
+    mats = [kit.mat(f"block{i}", c, 0.45, coat=0.5) for i, c in enumerate(cols)]
+    ink = kit.mat("block_letter", (1, 1, 1), 0.4, emit=(1, 1, 1), strength=0.3)
+    rows = ["ABCDEFG", "HIJKLMNOP", "QRSTUV", "WXYZ"]
+    size, gap = 0.62, 0.08
+    blocks = {}
+    shelf = kit.mat("abc_shelf", (0.98, 0.95, 0.9), 0.6, coat=0.3)
+
+    def row_y(r):
+        return 2.4 + r * 0.75
+
+    def row_z(r):  # bottom of the blocks; each row sits a step higher, like bleachers
+        return gz + 0.6 + r * 0.72
+
+    for r, letters in enumerate(rows):
+        y, zb = row_y(r), row_z(r)
+        w = len(letters) * (size + gap)
+        kit.box(f"abc_step{r}", (0, y, (zb + gz - 0.3) / 2), (6.8, 0.75, zb - gz + 0.3), shelf, bevel=0.03)
+        for k, ch in enumerate(letters):
+            x = -w / 2 + (k + 0.5) * (size + gap)
+            pos = V(x, y, zb + size / 2)
+            root = kit.empty(f"blk_{ch}", pos)
+            kit.box(f"blkbox_{ch}", (0, 0, 0), (size, size, size), mats[(r * 2 + k) % len(mats)], parent=root, bevel=0.06)
+            _letter(f"blkch_{ch}", ch, (0, -size / 2 - 0.02, 0), 0.45, ink, parent=root)
+            blocks[ch] = (root, pos)
+    # which sung note each block answers to: the letters lines, then "A B Cs" near the end
+    order = list("ABCDEFG") + list("HIJKLMNOP") + list("QRSTUV") + ["W", None, None, "X", "Y", None, "Z"]
+    times = {}
+    for idx, ch in enumerate(order):
+        if ch and idx < len(ctx.spans):
+            times.setdefault(ch, []).append(ctx.spans[idx][0])
+    base = len(order)
+    for off, ch in ((4, "A"), (5, "B"), (6, "C")):  # Now I know my A B Cs
+        if base + off < len(ctx.spans):
+            times.setdefault(ch, []).append(ctx.spans[base + off][0])
+    end = ctx.line(5) + 3 * ctx.beat
+
+    @ctx.on
+    def _blocks(f, t):
+        for ch, (root, pos) in blocks.items():
+            hop = 0.0
+            for st in times.get(ch, []):
+                p = (t - st) / (0.9 * ctx.beat)
+                if 0 <= p <= 1:
+                    hop = max(hop, math.sin(math.pi * p))
+            wave = 0.06 * math.sin(t * 6 + pos.x * 2) if t > end else 0.0
+            key(root, f, location=pos + V(0, 0, 0.35 * hop + max(wave, 0)))
+            key(root, f, scale=(1 + 0.18 * hop,) * 3)
+            key(root, f, rotation_euler=(0, 0, math.radians(10) * hop * (1 if ord(ch) % 2 else -1)))
+
+    girl = Child("abc_girl", (-1.0, -0.4, land.z(-1.0, -0.4)), ctx, M, outfit=(0.95, 0.45, 0.6), dots=(1, 1, 1), hair="buns",
+                 dress=True, scale=0.95, rot_z=math.radians(12), blink_off=0.7)
+    girl.wave_win = [(ctx.line(4) - 0.2, ctx.dur + 1, 1)]
+    Animal("abc_bear", (1.1, -0.3, land.z(1.1, -0.3) + 0.02), ctx, M, kind="bear", scale=0.75, rot_z=math.radians(-15), blink_off=1.4)
+
+    def row_shot(r, lens=30):
+        letters = rows[r]
+        y, z = row_y(r), row_z(r) + size / 2
+        w = len(letters) * (size + gap)
+        x0, x1 = -w / 2 + 0.5, w / 2 - 0.5
+        if w < 3:
+            x0, x1 = -0.2, 0.2
+        return (lens, (x0, y - 2.2, z + 0.55), (x0, y, z), (x1, y - 2.2, z + 0.55), (x1, y, z))
+
+    return {
+        "intro": [(24, (0.0, -5.5, gz + 2.4), (0.0, 3.0, gz + 1.5), (0.0, -4.8, gz + 2.2), (0.0, 3.0, gz + 1.4))],
+        "row1": [row_shot(0)],
+        "row2": [row_shot(1)],
+        "row3": [row_shot(2)],
+        "row4": [row_shot(3, 32)],
+        "sing": [(24, (0.0, -5.4, gz + 2.0), (0.0, 2.6, gz + 1.4), (0.2, -6.0, gz + 2.3), (0.0, 2.6, gz + 1.5))],
+        "end": [(24, (0.2, -6.0, gz + 2.3), (0.0, 2.6, gz + 1.5), (0.0, -6.6, gz + 2.6), (0.0, 2.6, gz + 1.6))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -884,6 +981,7 @@ SETS = {
     "itsy-bitsy-spider": (itsy_bitsy, None),
     "are-you-sleeping": (are_you_sleeping, None),
     "rain-rain-go-away": (rain_rain, None),
+    "abc-song": (abc_song, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

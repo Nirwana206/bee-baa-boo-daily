@@ -18,7 +18,10 @@ from .rhymes import splits_word
 
 PHONEMIZER = "OpenUtau.Core.DiffSinger.DiffSingerEnglishPhonemizer"
 TICKS = 480  # per quarter note
-LETTERS = {"E": "ee", "I": "eye", "O": "oh", "A": "ay"}  # spelled-out letters like E-I-E-I-O
+# spelled-out letters (E-I-E-I-O, the ABC song), sung as the words that sound like them
+LETTERS = {"A": "ay", "B": "bee", "C": "see", "D": "dee", "E": "ee", "F": "eff", "G": "gee", "H": "aitch", "I": "eye",
+           "J": "jay", "K": "kay", "L": "el", "M": "em", "N": "en", "O": "oh", "P": "pee", "Q": "queue", "R": "are",
+           "S": "ess", "T": "tea", "U": "you", "V": "vee", "X": "ex", "Y": "why", "Z": "zee", "Cs": "sees"}
 
 
 def available():

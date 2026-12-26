@@ -84,3 +84,15 @@ def test_compilation_joins_with_chapters(tmp_path):
     assert abs(compilation.duration(path) - 36) < 1
     assert "0:00 Twinkle Twinkle Little Star\n0:12 Baa Baa Black Sheep\n0:24 Old MacDonald" in meta["desc"]
     assert "#shorts" not in meta["yt_title"] + meta["desc"] and len(meta["yt_title"]) <= 100 and "CHiAKi" in meta["desc"]
+
+
+def test_plan_never_over_ten_a_day():
+    import json
+
+    from beebaaboo import plan
+
+    with open(plan.PLAN) as f:
+        days = json.load(f)
+    assert all(len(ids) <= plan.MAX_PER_DAY for ids in days.values())
+    seen = [r for ids in days.values() for r in ids]
+    assert len(seen) - len(set(seen)) <= 2  # only the two Dec 25 retries repeat
