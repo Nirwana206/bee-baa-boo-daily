@@ -16,4 +16,5 @@ RHYMES_3D = (
     "are-you-sleeping",
     "rain-rain-go-away",
     "abc-song",
+    "counting-ducks",
 )

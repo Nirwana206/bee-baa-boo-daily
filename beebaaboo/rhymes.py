@@ -382,6 +382,32 @@ RHYMES.append(
 )
 
 
+# ------------------------------------------------------------------ learning songs: our own words on traditional tunes
+
+RHYMES.append(
+    {
+        "id": "counting-ducks",
+        "title": "Count to Ten with Ducks",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little boy counting ten little yellow ducks by a pond, each with a big number",
+        "scenes": {
+            "one": "little yellow ducks popping up one by one in a line, a big number over each",
+            "ten": "the last little ducks, eight, nine and ten, at the end of the line by the pond",
+            "boy": "a little boy waving and counting with the ducks by a pond",
+        },
+        "lines": [
+            L("one", 4, "One,|wˈʌn|E4|1 two,|tˈuː|D4|1 three,|θɹˈiː|C4|1 four,|fˈɔːɹ|D4|1 five,|fˈaɪv|E4|1 six,|sˈɪks|E4|1 sev-|sˈɛ|E4|1 en,|vən|E4|1"),
+            L("ten", 3, "eight,|ˈeɪt|D4|1 nine,|nˈaɪn|D4|1 ten!|tˈɛn|D4|2"),
+            L("boy", 3, "Count|kˈaʊnt|E4|1 a-|ɐ|G4|1 gain!|ɡˈɛn|G4|2"),
+            L("one", 4, "One,|wˈʌn|E4|1 two,|tˈuː|D4|1 three,|θɹˈiː|C4|1 four,|fˈɔːɹ|D4|1 five,|fˈaɪv|E4|1 six,|sˈɪks|E4|1 sev-|sˈɛ|E4|1 en,|vən|E4|1"),
+            L("ten", 3, "eight,|ˈeɪt|E4|1 nine,|nˈaɪn|D4|1 ten!|tˈɛn|D4|1 Yay,|jˈeɪ|E4|1 yay,|jˈeɪ|D4|1 yay!|jˈeɪ|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

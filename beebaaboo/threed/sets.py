@@ -971,6 +971,67 @@ def abc_song(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ count to ten with ducks
+
+
+def counting_ducks(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.62, 0.25))
+    gz = land.z(0, 2.3)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    kit.cylinder("pond", (0.2, 5.6, land.z(0.2, 5.6) + 0.02), 2.0, 0.04, kit.mat("pond", (0.3, 0.6, 0.95), 0.05, coat=1.0), seg=48)
+    for i, (x, y) in enumerate(((-1.2, 5.2), (1.3, 6.0), (2.2, 5.3))):
+        kit.cylinder(f"lily{i}", (x, y, land.z(x, y) + 0.06), 0.28, 0.02, kit.mat("lily", (0.3, 0.7, 0.3), 0.5), seg=20)
+    kit.tree("cd_tree_l", (-4.0, 6.5, land.z(-4.0, 6.5) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("cd_tree_r", (4.2, 7.0, land.z(4.2, 7.0) - 0.1), size=1.1, rnd=ctx.rnd)
+    kit.flowers(land, ctx, n=36, area_xy=(-4.0, 4.0, 0.2, 3.6), avoid=tuple((-3.6 + 0.8 * k, 2.0, 0.35) for k in range(10)))
+    num_cols = [(1.0, 0.35, 0.4), (1.0, 0.6, 0.2), (1.0, 0.85, 0.25), (0.4, 0.8, 0.4), (0.3, 0.65, 1.0)]
+    nmats = [kit.mat(f"num{i}", c, 0.4, emit=c, strength=0.8) for i, c in enumerate(num_cols)]
+    ducks = []
+    for k in range(10):
+        x, y = -3.6 + 0.8 * k, 2.0
+        pos = V(x, y, land.z(x, y) + 0.02)
+        d = Animal(f"cduck{k}", tuple(pos), ctx, M, kind="duck", scale=0.42, rot_z=math.radians(ctx.rnd.uniform(-15, 15)),
+                   blink_off=0.3 * k)
+        n = _letter(f"cnum{k}", str(k + 1), tuple(pos + V(0, -0.1, 1.05)), 0.5, nmats[k % 5])
+        ducks.append((d, n, pos))
+    first = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10]
+    again = [i + 14 for i in first]
+    t_in = [ctx.spans[i][0] for i in first]
+    t_hop = [ctx.spans[i][0] for i in again]
+
+    @ctx.on
+    def _count(f, t):
+        for k, (d, n, pos) in enumerate(ducks):
+            pop = smooth((t - t_in[k] + 0.1) / 0.3)
+            bounce = 1 + 0.25 * math.sin(math.pi * min(1, max(0, (t - t_in[k]) / 0.5))) if t > t_in[k] else 1
+            hop = 0.0
+            for st in (t_in[k], t_hop[k]):
+                p = (t - st) / (0.8 * ctx.beat)
+                if 0 <= p <= 1:
+                    hop = max(hop, math.sin(math.pi * p))
+            key(d.root, f, scale=(max(0.42 * pop * bounce, 0.001),) * 3)
+            key(d.root, f, location=pos + V(0, 0, 0.3 * hop))
+            key(n, f, scale=(max(pop * (1 + 0.3 * hop), 0.001),) * 3)
+            key(n, f, location=pos + V(0, -0.1, 1.05 + 0.3 * hop + 0.04 * math.sin(t * 3 + k)))
+
+    boy = Child("cd_boy", (-4.6, 1.4, land.z(-4.6, 1.4)), ctx, M, outfit=(0.3, 0.6, 0.95), dots=(1, 1, 1), hair="short",
+                scale=0.9, rot_z=math.radians(-20), blink_off=0.5)
+    boy.wave_win = [(ctx.line(2) - 0.2, ctx.line(3), 1), (ctx.line(4) + 1.4, ctx.dur + 1, 1), (ctx.line(4) + 1.4, ctx.dur + 1, 0)]
+    z = land.z(0, 2.0)
+
+    def pan(x0, x1, lens=30, back=2.8, up=0.9):
+        return (lens, (x0, 2.0 - back, z + up), (x0, 2.0, z + 0.5), (x1, 2.0 - back, z + up), (x1, 2.0, z + 0.5))
+
+    return {
+        "intro": [(26, (-4.2, -2.6, z + 1.6), (-4.4, 1.6, z + 1.1), (-4.0, -2.2, z + 1.5), (-4.2, 1.6, z + 1.0))],
+        "one": [pan(-3.4, 1.0), pan(-3.6, 1.2, 28, 3.2, 1.2)],
+        "ten": [pan(1.6, 3.4), pan(1.4, 3.6, 28, 3.2, 1.2)],
+        "boy": [(28, (-3.2, -2.4, z + 1.6), (-4.3, 1.5, z + 1.1), (-3.0, -2.0, z + 1.5), (-4.2, 1.5, z + 1.1))],
+        "end": [(20, (0.0, -4.4, z + 1.5), (0.0, 2.0, z + 0.8), (0.0, -5.0, z + 1.7), (0.0, 2.0, z + 0.9))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -982,6 +1043,7 @@ SETS = {
     "are-you-sleeping": (are_you_sleeping, None),
     "rain-rain-go-away": (rain_rain, None),
     "abc-song": (abc_song, None),
+    "counting-ducks": (counting_ducks, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)
