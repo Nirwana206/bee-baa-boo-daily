@@ -1100,6 +1100,69 @@ def colours_song(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ animal sounds on the farm
+
+
+def animal_sounds(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -24.5), radius=25)
+    kit.clouds(ctx, ((-5, 20, 8, 1.4), (4, 22, 9.5, 1.7)), color=(1, 1, 1), glow=(0.9, 0.95, 1), strength=0.15)
+    kit.barn("as_barn", (0.3, 7.6, land.z(0.3, 7.6) - 0.05), size=1.3)
+    kit.fence("as_fence_l", (-5.5, 5.4), (-1.8, 5.8), 5, land)
+    kit.fence("as_fence_r", (2.4, 5.8), (5.8, 5.4), 5, land)
+    for i, (x, y, sz) in enumerate(((4.6, 8.5, 1.4), (-5.0, 8.8, 1.5))):
+        kit.tree(f"as_tree{i}", (x, y, land.z(x, y)), sz)
+    kit.flowers(land, ctx, n=40, area_xy=(-4, 4, -0.5, 1.2), glow=0.2)
+    cast = {  # kind: (x, y, scale, head height)
+        "cow": (-0.95, 3.2, 0.8, 1.45), "horse": (0.0, 4.1, 0.7, 1.9), "bear": (0.95, 3.2, 0.85, 1.25),
+        "pig": (-1.9, 2.0, 0.85, 0.95), "sheep": (0.0, 1.9, 0.8, 1.1), "duck": (1.9, 2.0, 0.9, 1.1),
+    }
+    sounds = {"cow": [2, 37], "pig": [7, 40], "sheep": [10, 29], "duck": [13, 34], "horse": [16, 43], "bear": [19, 46]}
+    sing_all = [22, 49]
+    animals = {}
+    for kind, (x, y, sc, hh) in cast.items():
+        pos = V(x, y, land.z(x, y))
+        a = Animal(f"as_{kind}", tuple(pos), ctx, M, kind=kind, wool=(0.97, 0.97, 1.0), scale=sc,
+                   rot_z=math.radians(-12 * x), blink_off=ctx.rnd.uniform(0, 2), sings=False)
+        wins = []
+        for i in sounds[kind] + sing_all:
+            n = 3 if i not in sing_all else 5
+            st = ctx.spans[i][0]
+            en = ctx.spans[min(i + n - 1, len(ctx.spans) - 1)]
+            wins.append((st - 0.05, en[0] + en[1] + 0.05))
+        a.sound_win = wins
+        animals[kind] = (a, pos, sc, hh, wins)
+
+    @ctx.on
+    def _hop(f, t):
+        for kind, (a, pos, sc, hh, wins) in animals.items():
+            hop = 0.0
+            for st, en in wins[:2]:
+                if st <= t <= en:
+                    hop = 0.18 * abs(math.sin((t - st) * math.pi / (0.5 * ctx.beat)))
+            key(a.root, f, location=pos + V(0, 0, hop + 0.03 * ctx.pulse(t)))
+
+    def close(kind, lens=30, dx=0.3):
+        a, pos, sc, hh, _ = animals[kind]
+        h = hh * sc
+        return (lens, pos + V(dx, -3.0, h + 0.15), pos + V(0, 0, h - 0.15), pos + V(dx * 0.4, -2.6, h + 0.1), pos + V(0, 0, h - 0.1))
+
+    gz = land.z(0, 2.6)
+    return {
+        "intro": [(24, (0.0, -4.4, gz + 2.6), (0.0, 3.0, gz + 1.0), (0.0, -3.8, gz + 2.5), (0.0, 3.0, gz + 0.9))],
+        "cow": [close("cow")],
+        "pig": [close("pig", 30, -0.3)],
+        "sheep": [close("sheep")],
+        "duck": [close("duck", 32, -0.3)],
+        "all": [
+            (22, (0.0, -3.8, gz + 2.5), (0.0, 2.8, gz + 0.9), (0.0, -3.4, gz + 2.4), (0.0, 2.8, gz + 0.9)),
+            (22, (-0.9, -3.6, gz + 2.5), (0.0, 2.8, gz + 0.9), (0.9, -3.6, gz + 2.5), (0.0, 2.8, gz + 0.9)),
+        ],
+        "sing": [(22, (0.0, -4.0, gz + 2.6), (0.0, 2.8, gz + 1.0), (0.0, -4.6, gz + 2.8), (0.0, 2.8, gz + 1.0))],
+        "end": [(22, (0.0, -4.6, gz + 2.8), (0.0, 2.8, gz + 1.0), (0.0, -5.2, gz + 3.0), (0.0, 2.8, gz + 1.1))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -1113,6 +1176,7 @@ SETS = {
     "abc-song": (abc_song, None),
     "counting-ducks": (counting_ducks, None),
     "colours-song": (colours_song, None),
+    "animal-sounds": (animal_sounds, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

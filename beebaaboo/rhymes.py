@@ -436,6 +436,36 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "animal-sounds",
+        "title": "Animal Sounds on the Farm",
+        "key": "C",
+        "bpm": 116,
+        "window": 1.5,
+        "cast": "a cow, a pig, a sheep, a duck, a horse and a bear singing their sounds in a sunny farmyard",
+        "scenes": {
+            "cow": "a friendly cow saying moo in a sunny farmyard",
+            "pig": "a happy pink pig saying oink by the barn",
+            "sheep": "a fluffy sheep saying baa on the grass",
+            "duck": "a little duck saying quack by the water trough",
+            "all": "all the farm animals singing their sounds one after another",
+            "sing": "the whole farmyard of animals singing along together",
+        },
+        "lines": [
+            L("cow", 3, "Cow|kˈaʊ|C4|1.5 says|sˈɛz|C4|1.5 moo,|mˈuː|C4|1 moo,|mˈuː|D4|0.5 moo!|mˈuː|E4|1.5"),
+            L("pig", 3, "Pig|pˈɪɡ|E4|1 says|sˈɛz|D4|0.5 oink,|ˈɔɪŋk|E4|1 oink,|ˈɔɪŋk|F4|0.5 oink!|ˈɔɪŋk|G4|3"),
+            L("all", 6, "baa|bˈɑː|C5|0.5 baa|bˈɑː|C5|0.5 baa|bˈɑː|C5|0.5 quack|kwˈæk|G4|0.5 quack|kwˈæk|G4|0.5 quack|kwˈæk|G4|0.5 neigh|nˈeɪ|E4|0.5 neigh|nˈeɪ|E4|0.5 neigh|nˈeɪ|E4|0.5 roar|ɹˈɔːɹ|C4|0.5 roar|ɹˈɔːɹ|C4|0.5 roar|ɹˈɔːɹ|C4|0.5"),
+            L("sing", 3, "Farm|fˈɑːɹm|G4|1 friends|fɹˈɛndz|F4|0.5 sing|sˈɪŋ|E4|1 a-|ɐ|D4|0.5 long!|lˈɔːŋ|C4|3"),
+            L("sheep", 3, "Sheep|ʃˈiːp|C4|1.5 says|sˈɛz|C4|1.5 baa,|bˈɑː|C4|1 baa,|bˈɑː|D4|0.5 baa!|bˈɑː|E4|1.5"),
+            L("duck", 3, "Duck|dˈʌk|E4|1 says|sˈɛz|D4|0.5 quack,|kwˈæk|E4|1 quack,|kwˈæk|F4|0.5 quack!|kwˈæk|G4|3"),
+            L("all", 6, "moo|mˈuː|C5|0.5 moo|mˈuː|C5|0.5 moo|mˈuː|C5|0.5 oink|ˈɔɪŋk|G4|0.5 oink|ˈɔɪŋk|G4|0.5 oink|ˈɔɪŋk|G4|0.5 neigh|nˈeɪ|E4|0.5 neigh|nˈeɪ|E4|0.5 neigh|nˈeɪ|E4|0.5 roar|ɹˈɔːɹ|C4|0.5 roar|ɹˈɔːɹ|C4|0.5 roar|ɹˈɔːɹ|C4|0.5"),
+            L("sing", 3, "Farm|fˈɑːɹm|G4|1 friends|fɹˈɛndz|F4|0.5 sing|sˈɪŋ|E4|1 a-|ɐ|D4|0.5 long!|lˈɔːŋ|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
