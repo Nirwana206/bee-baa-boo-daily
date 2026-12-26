@@ -408,6 +408,34 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "colours-song",
+        "title": "The Colours Song",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl letting go of nine balloons, one for each colour, each with its name",
+        "scenes": {
+            "warm": "red, yellow, green and blue balloons floating up one by one",
+            "more": "purple and orange balloons joining them in the sky",
+            "rainbow": "a little girl laughing under a rainbow of balloons",
+            "last": "pink, white and brown balloons floating up last",
+        },
+        "lines": [
+            L("warm", 4, "Red|ɹˈɛd|G4|1.5 and|ænd|A4|0.5 yel-|jˈɛ|G4|1 low,|loʊ|F4|1 green|ɡɹˈiːn|E4|1 and|ænd|F4|1 blue,|blˈuː|G4|2"),
+            L("more", 3, "pur-|pˈɜː|D4|1 ple|pəl|E4|1 too,|tˈuː|F4|2 or-|ˈɔː|E4|1 ange|ɹɪndʒ|F4|1 too,|tˈuː|G4|2"),
+            L("rainbow", 4, "Rain-|ɹˈeɪn|G4|1.5 bow|boʊ|A4|0.5 col-|kˈʌ|G4|1 ours,|lɚz|F4|1 look|lˈʊk|E4|1 at|æt|F4|1 you!|jˈuː|G4|2"),
+            L("last", 2, "Pink,|pˈɪŋk|D4|2 white,|wˈaɪt|G4|2 and|ænd|E4|1 brown!|bɹˈaʊn|C4|3"),
+            L("warm", 4, "Red|ɹˈɛd|G4|1.5 and|ænd|A4|0.5 yel-|jˈɛ|G4|1 low,|loʊ|F4|1 green|ɡɹˈiːn|E4|1 and|ænd|F4|1 blue,|blˈuː|G4|2"),
+            L("more", 3, "pur-|pˈɜː|D4|1 ple|pəl|E4|1 too,|tˈuː|F4|2 or-|ˈɔː|E4|1 ange|ɹɪndʒ|F4|1 too,|tˈuː|G4|2"),
+            L("rainbow", 4, "Rain-|ɹˈeɪn|G4|1.5 bow|boʊ|A4|0.5 col-|kˈʌ|G4|1 ours,|lɚz|F4|1 look|lˈʊk|E4|1 at|æt|F4|1 you!|jˈuː|G4|2"),
+            L("last", 2, "Pink,|pˈɪŋk|D4|2 white,|wˈaɪt|G4|2 and|ænd|E4|1 brown!|bɹˈaʊn|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

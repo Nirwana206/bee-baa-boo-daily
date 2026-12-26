@@ -1032,6 +1032,74 @@ def counting_ducks(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ the colours song
+
+
+def colours_song(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.62, 0.25))
+    gz = land.z(0, 1.0)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    kit.tree("col_tree_l", (-3.6, 5.0, land.z(-3.6, 5.0) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("col_tree_r", (3.8, 5.5, land.z(3.8, 5.5) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.house("col_house", (0.2, 7.5, land.z(0.2, 7.5) - 0.1), wall=(1.0, 0.92, 0.8), roof=(0.4, 0.6, 0.9), size=1.4)
+    kit.flowers(land, ctx, n=40, area_xy=(-3.5, 3.5, -0.5, 3.5), avoid=((0, 1.0, 0.6),))
+    colours = [("red", (1.0, 0.15, 0.15)), ("yellow", (1.0, 0.85, 0.1)), ("green", (0.2, 0.75, 0.25)), ("blue", (0.15, 0.4, 1.0)),
+               ("purple", (0.6, 0.25, 0.9)), ("orange", (1.0, 0.5, 0.1)), ("pink", (1.0, 0.55, 0.75)), ("white", (0.97, 0.97, 0.97)),
+               ("brown", (0.5, 0.3, 0.15))]
+    word_note = [0, 2, 4, 6, 7, 10, 20, 21, 23]
+    slots = [(-1.5, 3.7), (-0.5, 3.9), (0.5, 3.9), (1.5, 3.7), (-1.0, 4.9), (1.0, 4.9), (-1.6, 2.6), (0.0, 2.75), (1.6, 2.6)]
+    dark_ink = kit.mat("ink_dark", (0.12, 0.08, 0.2), 0.5)
+    light_ink = kit.mat("ink_light", (1, 1, 1), 0.4, emit=(1, 1, 1), strength=0.4)
+    string_m = kit.mat("string", (0.95, 0.95, 0.95), 0.6)
+    hand = V(0.15, 0.75, gz + 1.0)
+    balloons = []
+    for k, (name, c) in enumerate(colours):
+        root = kit.empty(f"bal_{name}", tuple(hand))
+        m = kit.mat(f"balloon_{name}", c, 0.2, coat=1.0)
+        kit.sphere(f"balb_{name}", (0, 0, 0), (0.42, 0.4, 0.5), m, parent=root, seg=32, rings=16)
+        kit.cylinder(f"balk_{name}", (0, 0, -0.52), 0.06, 0.08, m, parent=root, seg=12, r2=0.02)
+        kit.arc(f"bals_{name}", [(0, 0, -0.55), (0.06, 0, -0.85), (-0.05, 0, -1.15), (0.03, 0, -1.4)], 0.008, string_m, root)
+        ink = dark_ink if name in ("yellow", "white", "pink") else light_ink
+        size = 0.2 if len(name) <= 4 else 0.16
+        _letter(f"ball_{name}", name, (0, -0.42, 0.02), size, ink, parent=root)
+        x, zr = slots[k]
+        balloons.append((root, V(x, 2.0, gz + zr), k))
+    t_word = [ctx.spans[i][0] for i in word_note]
+    t_again = [ctx.spans[i + 24][0] for i in word_note]
+
+    @ctx.on
+    def _float(f, t):
+        for root, slot, k in balloons:
+            p = smooth((t - t_word[k] + 0.15) / 1.4)
+            pos = hand.lerp(slot, p) + V(0.12 * math.sin(t * 1.3 + k), 0, 0.1 * math.sin(t * 1.7 + k * 0.7))
+            pulse = 0.0
+            for st in (t_word[k], t_again[k]):
+                q = (t - st) / (0.9 * ctx.beat)
+                if 0 <= q <= 1:
+                    pulse = max(pulse, math.sin(math.pi * q))
+            grow = smooth((t - t_word[k] + 0.2) / 0.25)
+            key(root, f, location=pos)
+            key(root, f, scale=(max(grow * (1 + 0.2 * pulse), 0.001),) * 3)
+            key(root, f, rotation_euler=(0, math.radians(6) * math.sin(t * 1.1 + k), 0))
+
+    girl = Child("col_girl", (0, 1.0, land.z(0, 1.0)), ctx, M, outfit=(0.95, 0.5, 0.7), dots=(1, 1, 1), hair="pigtails", dress=True,
+                 scale=0.95, blink_off=0.8)
+    girl.wave_win = [(ctx.line(2) - 0.2, ctx.line(3) - 0.2, 1), (ctx.line(6) - 0.2, ctx.line(7) - 0.2, 0), (ctx.dur - 2.4, ctx.dur + 1, 1)]
+    top = V(0, 2.0, gz + 3.8)
+    return {
+        "intro": [(24, (0.0, -5.0, gz + 1.8), (0.0, 2.0, gz + 1.4), (0.0, -4.4, gz + 1.7), (0.0, 2.0, gz + 1.5))],
+        "warm": [
+            (28, top + V(0, -4.6, -0.8), top + V(0, 0, -0.2), top + V(0, -4.2, -0.6), top + V(0, 0, 0.0)),
+            (26, top + V(-0.8, -4.6, -1.0), top + V(0, 0, -0.1), top + V(0.6, -4.4, -0.8), top + V(0, 0, 0.0)),
+        ],
+        "more": [(28, top + V(0, -4.4, -0.3), top + V(0, 0, 0.6), top + V(0, -4.0, -0.1), top + V(0, 0, 0.8))],
+        "rainbow": [(22, (0.0, -5.6, gz + 2.0), (0.0, 2.0, gz + 2.6), (0.0, -6.2, gz + 2.2), (0.0, 2.0, gz + 2.7))],
+        "last": [(26, (0.0, -4.8, gz + 1.8), (0.0, 2.0, gz + 2.3), (0.0, -4.4, gz + 1.9), (0.0, 2.0, gz + 2.5))],
+        "end": [(22, (0.0, -6.2, gz + 2.2), (0.0, 2.0, gz + 2.7), (0.0, -6.8, gz + 2.4), (0.0, 2.0, gz + 2.8))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -1044,6 +1112,7 @@ SETS = {
     "rain-rain-go-away": (rain_rain, None),
     "abc-song": (abc_song, None),
     "counting-ducks": (counting_ducks, None),
+    "colours-song": (colours_song, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)
