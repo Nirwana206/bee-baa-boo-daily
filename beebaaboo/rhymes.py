@@ -493,6 +493,34 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "this-old-man",
+        "title": "This Old Man",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a jolly old man with a white beard and a hat, a little brown puppy with a bone, and a cottage",
+        "scenes": {
+            "man": "a jolly old man with a white beard holding up a big number",
+            "knick": "the old man tapping knick-knack on his thumb, music notes popping out",
+            "dog": "a little brown puppy wagging its tail as it gets a bone",
+            "home": "the jolly old man rolling all the way home to his cottage",
+        },
+        "lines": [
+            L("man", 3, "This|ðɪs|G4|1 old|ˈoʊld|E4|1 man,|mˈæn|G4|2 he|hi|G4|1 played|plˈeɪd|E4|1 one,|wˈʌn|G4|2"),
+            L("knick", 4, "he|hi|A4|1 played|plˈeɪd|G4|1 knick-|nˈɪk|F4|1 knack|næk|E4|1 on|ɑːn|D4|1 my|maɪ|E4|1 thumb,|θˈʌm|F4|2"),
+            L("dog", 7, "with|wɪð|E4|0.5 a|ɐ|F4|0.5 knick-|nˈɪk|G4|1 knack,|næk|C4|1 pad-|pˈæ|C4|0.5 dy|di|C4|0.5 whack,|wˈæk|C4|1 give|ɡˈɪv|C4|0.5 a|ɐ|D4|0.5 dog|dˈɑːɡ|E4|0.5 a|ɐ|F4|0.5 bone,|bˈoʊn|G4|1"),
+            L("home", 3, "this|ðɪs|G4|1 old|ˈoʊld|D4|1 man|mˈæn|D4|1 came|kˈeɪm|F4|1 roll-|ɹˈoʊ|E4|1 ing|lɪŋ|D4|1 home.|hˈoʊm|C4|2"),
+            L("man", 3, "This|ðɪs|G4|1 old|ˈoʊld|E4|1 man,|mˈæn|G4|2 he|hi|G4|1 played|plˈeɪd|E4|1 two,|tˈuː|G4|2"),
+            L("knick", 4, "he|hi|A4|1 played|plˈeɪd|G4|1 knick-|nˈɪk|F4|1 knack|næk|E4|1 on|ɑːn|D4|1 my|maɪ|E4|1 shoe,|ʃˈuː|F4|2"),
+            L("dog", 7, "with|wɪð|E4|0.5 a|ɐ|F4|0.5 knick-|nˈɪk|G4|1 knack,|næk|C4|1 pad-|pˈæ|C4|0.5 dy|di|C4|0.5 whack,|wˈæk|C4|1 give|ɡˈɪv|C4|0.5 a|ɐ|D4|0.5 dog|dˈɑːɡ|E4|0.5 a|ɐ|F4|0.5 bone,|bˈoʊn|G4|1"),
+            L("home", 3, "this|ðɪs|G4|1 old|ˈoʊld|D4|1 man|mˈæn|D4|1 came|kˈeɪm|F4|1 roll-|ɹˈoʊ|E4|1 ing|lɪŋ|D4|1 home.|hˈoʊm|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

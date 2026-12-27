@@ -1268,6 +1268,132 @@ def shapes_song(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ this old man
+
+
+class Puppy:
+    """A little brown puppy with floppy ears and a wagging tail, facing the camera (-y)."""
+
+    def __init__(self, name, loc, ctx, M, scale=0.6, rot_z=0.0):
+        self.ctx = ctx
+        self.root = kit.empty(name, loc, rot=(0, 0, rot_z))
+        self.root.scale = (scale,) * 3
+        self.base = V(*loc)
+        fur = kit.mat("puppy", (0.7, 0.45, 0.25), 0.8, sheen=0.8)
+        dark = kit.mat("puppy_dark", (0.35, 0.2, 0.12), 0.8, sheen=0.6)
+        light = kit.mat("puppy_light", (0.95, 0.85, 0.7), 0.8)
+        kit.sphere(f"{name}_body", (0, 0.25, 0.55), (0.42, 0.6, 0.4), fur, parent=self.root)
+        kit.sphere(f"{name}_chest", (0, -0.15, 0.55), (0.3, 0.2, 0.3), light, parent=self.root)
+        for sx in (-1, 1):
+            for sy in (-0.1, 0.6):
+                kit.sphere(f"{name}_leg{sx}{sy}", (0.22 * sx, sy, 0.18), (0.11, 0.11, 0.2), fur, parent=self.root, seg=16, rings=8)
+        self.head = kit.sphere(f"{name}_head", (0, -0.3, 1.05), 0.38, fur, parent=self.root)
+        kit.sphere(f"{name}_snout", (0, -0.62, 0.95), (0.18, 0.14, 0.13), light, parent=self.root)
+        kit.sphere(f"{name}_nose", (0, -0.76, 1.0), (0.07, 0.05, 0.05), M["eye"], parent=self.root, seg=12, rings=6)
+        self.ears = []
+        for sx in (-1, 1):
+            e = kit.empty(f"{name}_earj{sx}", (0.3 * sx, -0.25, 1.3), parent=self.root)
+            kit.sphere(f"{name}_ear{sx}", (0.06 * sx, 0, -0.2), (0.11, 0.06, 0.25), dark, parent=e, seg=16, rings=8)
+            self.ears.append((e, sx))
+        self.tail = kit.empty(f"{name}_tailj", (0, 0.82, 0.75), parent=self.root)
+        kit.sphere(f"{name}_tail", (0, 0.05, 0.18), (0.06, 0.06, 0.22), fur, parent=self.tail, rot=(math.radians(-20), 0, 0))
+        self.face = kit.Face(self.head, kit.sphere_front(1.0), M, 0.36, 0.15, (0.15, 0.2), -0.45, 0.16, cheek=(0.55, -0.15),
+                             cheek_size=0.12, smile=0.05, line=0.03, name=f"{name}_f", cheeks=True)
+        self.happy = []
+        ctx.on(self._anim)
+
+    def _anim(self, f, t):
+        c = self.ctx
+        happy = max([window(t, a, b, 0.3) for a, b in self.happy] + [0.0])
+        wag = (0.5 + 0.9 * happy) * math.sin(t * (8 + 8 * happy))
+        key(self.tail, f, rotation_euler=(0, wag, 0))
+        for e, sx in self.ears:
+            key(e, f, rotation_euler=(0, sx * (0.15 + 0.2 * happy * abs(math.sin(t * 6))), 0))
+        hop = 0.15 * happy * abs(math.sin(t * math.pi / c.beat)) + 0.02 * c.pulse(t)
+        key(self.root, f, location=self.base + V(0, 0, hop))
+        self.face.animate(f, t, 0.6 * happy * abs(math.sin(t * 9)), 0.8)
+
+
+def this_old_man(ctx, M, variant=None):
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.6, 0.24))
+    gz = land.z(0, 1.5)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(1, 0.9, 0.9), strength=0.2)
+    home = V(2.8, 5.2, land.z(2.8, 5.2) - 0.1)
+    kit.house("tom_home", tuple(home), wall=(1.0, 0.9, 0.75), roof=(0.85, 0.35, 0.25), size=1.5, rot_z=math.radians(-20))
+    kit.tree("tom_tree", (-3.4, 5.6, land.z(-3.4, 5.6) - 0.1), size=1.4, rnd=ctx.rnd)
+    kit.fence("tom_fence", (-4.5, 4.0), (1.2, 4.4), 8, land)
+    kit.path("tom_path", (-0.4, 1.2), (2.4, 4.4), land, width=0.7)
+    kit.flowers(land, ctx, n=40, area_xy=(-4, 4, -0.5, 3.8), avoid=((-0.4, 1.4, 0.7), (1.2, 2.6, 0.8)))
+    start = V(-0.4, 1.4, land.z(-0.4, 1.4))
+    door = V(2.3, 4.3, land.z(2.3, 4.3))
+    man = Adult("tom_man", tuple(start), ctx, M, outfit=(0.85, 0.35, 0.3), hat="straw", beard=True, hair="short",
+                hair_col=(0.92, 0.92, 0.92), rot_z=math.radians(10))
+    pup = Puppy("tom_pup", (1.1, 1.6, land.z(1.1, 1.6) + 0.01), ctx, M, scale=0.55, rot_z=math.radians(-25))
+    bone_m = kit.mat("bone", (0.98, 0.95, 0.88), 0.6)
+    bone = kit.empty("tom_bone", (0, -0.75, 0.88), parent=pup.root)
+    kit.cylinder("tom_bone_s", (0, 0, 0), 0.05, 0.42, bone_m, parent=bone, seg=12, rot=(0, math.radians(90), 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            kit.sphere(f"tom_bone_k{sx}{sz}", (0.22 * sx, 0, 0.05 * sz), 0.07, bone_m, parent=bone, seg=12, rings=6)
+    nm = kit.mat("tom_num", (1.0, 0.75, 0.2), 0.4, emit=(1.0, 0.65, 0.15), strength=1.0)
+    nums = [_letter(f"tom_num{i}", ch, (0.7, 1.2, gz + 2.5), 1.1, nm) for i, ch in enumerate("12")]
+    notes = [kit.music_note(f"tom_note{i}", (0, 0, 0), c) for i, c in enumerate(((1, 0.5, 0.6), (0.5, 0.7, 1.0), (1, 0.85, 0.3)))]
+    S = ctx.spans
+    L = [ctx.line(i) for i in range(8)]
+    roll = [(L[3], L[4] - 0.2), (L[7], ctx.dur - 0.4)]
+    back = (L[4] - 0.1, L[4] + 2.0)
+    man.wave_win = [(L[0] - 0.2, L[1], 1), (L[4] - 0.2, L[5], 1)]
+    man.hold_win = [(L[1], L[2]), (L[5], L[6])]  # tapping knick-knack
+    pup.happy = [(S[20][0] - 0.2, L[3] + 1.0), (S[52][0] - 0.2, L[7] + 1.0)]
+    num_win = [(S[5][0] - 0.1, L[2]), (S[37][0] - 0.1, L[6])]
+    bone_t = [S[24][0], S[56][0]]
+
+    def _walk(f, t):
+        pos, spin = start, 0.0
+        for a, b in roll:
+            if a <= t:
+                p = smooth((t - a) / (b - a))
+                pos = start.lerp(door, p)
+                spin = 2 * math.pi * 2 * p if t < b else 0.0
+        if back[0] <= t < back[1]:
+            pos = door.lerp(start, smooth((t - back[0]) / (back[1] - back[0])))
+        elif roll[0][1] <= t < back[0]:
+            pos = door
+        pos = V(pos.x, pos.y, land.z(pos.x, pos.y))
+        key(man.root, f, location=pos + V(0, 0, 0.6 * abs(math.sin(spin / 2)) if spin else 0))
+        key(man.root, f, rotation_euler=(spin, 0, math.radians(10)))
+
+    man.extra = _walk
+
+    @ctx.on
+    def _props(f, t):
+        for k, (n, (a, b)) in enumerate(zip(nums, num_win)):
+            g = window(t, a, b, 0.3)
+            key(n, f, scale=(max(g * (1 + 0.1 * math.sin(t * 5)), 0.001),) * 3)
+        have = 1.0 if any(bt - 0.1 <= t < bt + (L[4] - L[3]) * 1.5 for bt in bone_t) else 0.0
+        key(bone, f, scale=(max(have, 0.001),) * 3)
+        tapping = max(window(t, L[1], L[2], 0.3), window(t, L[5], L[6], 0.3))
+        for i, n in enumerate(notes):
+            p = ((t * 0.7) + i / 3) % 1
+            key(n, f, location=start + V(0.3 * math.sin(i * 2.1 + p * 3), -0.6, 1.4 + 1.2 * p))
+            key(n, f, scale=(max(tapping * math.sin(math.pi * p), 0.001),) * 3)
+
+    head = start + V(0, 0, 2.1)
+    dogp = V(1.1, 1.6, land.z(1.1, 1.6))
+    return {
+        "intro": [(24, (0.6, -4.8, gz + 2.0), (0.8, 3.0, gz + 1.6), (0.5, -4.2, gz + 1.9), (0.8, 3.0, gz + 1.5))],
+        "man": [
+            (26, head + V(0.2, -4.2, 0.2), head + V(0, 0, 0.5), head + V(0.1, -3.7, 0.1), head + V(0, 0, 0.5)),
+            (26, head + V(-0.6, -4.0, 0.3), head + V(0, 0, 0.5), head + V(-0.3, -3.6, 0.2), head + V(0, 0, 0.5)),
+        ],
+        "knick": [(28, head + V(0.4, -3.8, -0.1), head + V(0, 0, -0.2), head + V(0.2, -3.4, -0.1), head + V(0, 0, -0.2))],
+        "dog": [(30, dogp + V(-0.3, -2.4, 0.9), dogp + V(0, 0, 0.5), dogp + V(-0.1, -2.0, 0.8), dogp + V(0, 0, 0.5))],
+        "home": [(22, (0.4, -4.6, gz + 2.2), (1.0, 3.2, gz + 1.4), (0.8, -4.2, gz + 2.1), (1.4, 3.6, gz + 1.4))],
+        "end": [(22, (0.8, -4.2, gz + 2.1), (1.4, 3.6, gz + 1.4), (0.6, -4.8, gz + 2.3), (1.4, 3.6, gz + 1.5))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -1283,6 +1409,7 @@ SETS = {
     "colours-song": (colours_song, None),
     "animal-sounds": (animal_sounds, None),
     "shapes-song": (shapes_song, None),
+    "this-old-man": (this_old_man, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)
