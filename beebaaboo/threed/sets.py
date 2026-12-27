@@ -1163,6 +1163,111 @@ def animal_sounds(ctx, M, variant=None):
     }
 
 
+# ------------------------------------------------------------------ the shapes song
+
+
+def shapes_song(ctx, M, variant=None):
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.62, 0.25))
+    gz = land.z(0, 1.0)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    kit.tree("sh_tree_l", (-3.4, 5.5, land.z(-3.4, 5.5) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("sh_tree_r", (3.6, 6.0, land.z(3.6, 6.0) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.flowers(land, ctx, n=40, area_xy=(-3.5, 3.5, -0.5, 3.5), avoid=((0, 0.6, 0.6),))
+    up = (math.radians(90), 0, 0)  # faces the camera
+    y = 2.4
+
+    def shape(name, color, loc):
+        root = kit.empty(f"shp_{name}", loc)
+        return root, kit.mat(f"shape_{name}", color, 0.35, coat=0.6)
+
+    circle, cm = shape("circle", (1.0, 0.25, 0.3), (-0.95, y, gz + 3.6))
+    kit.cylinder("shp_circle_d", (0, 0, 0), 0.5, 0.22, cm, parent=circle, seg=48, rot=up)
+    square, sm = shape("square", (0.25, 0.5, 1.0), (0.95, y, gz + 3.6))
+    kit.box("shp_square_b", (0, 0, 0), (0.92, 0.22, 0.92), sm, parent=square, bevel=0.05)
+    tri, tm = shape("triangle", (0.3, 0.8, 0.35), (0.0, y, gz + 4.7))
+    import bmesh
+
+    bm = bmesh.new()
+    pts = [(0.62 * math.sin(a), 0.62 * math.cos(a)) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]  # point up
+    front = [bm.verts.new((x, -0.11, z)) for x, z in pts]
+    back = [bm.verts.new((x, 0.11, z)) for x, z in pts]
+    bm.faces.new(front[::-1])
+    bm.faces.new(back)
+    for i in range(3):
+        j = (i + 1) % 3
+        bm.faces.new((front[i], front[j], back[j], back[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    tri_o = kit.mesh_obj("shp_tri_p", bm, tm, smooth_shade=False)
+    tri_o.parent = tri
+    star, stm = shape("star", (1.0, 0.8, 0.15), (-0.95, y, gz + 2.5))
+    sb = kit.puffy_star("shp_star_b", stm, depth=0.3, back=0.2, n=80, rings=6)
+    sb.parent, sb.scale = star, (0.55, 0.55, 0.55)
+    heart, hm = shape("heart", (1.0, 0.45, 0.7), (0.95, y, gz + 2.5))
+    for sx in (-1, 1):
+        kit.sphere(f"shp_heart_l{sx}", (0.21 * sx, 0, 0.12), (0.29, 0.13, 0.29), hm, parent=heart, seg=32, rings=16)
+    tip = kit.cylinder("shp_heart_v", (0, 0, -0.18), 0.48, 0.5, hm, parent=heart, seg=32, r2=0.0, rot=(math.radians(180), 0, 0))
+    tip.scale = (1.0, 0.27, 1.0)
+    faces = {}
+    for nm, root, front in (("circle", circle, -0.12), ("square", square, -0.12), ("triangle", tri, -0.12)):
+        faces[nm] = kit.Face(root, lambda x, z, d=front: d, M, 0.15, 0.08, (0.07, 0.1), -0.1, 0.1, cheek=(0.27, -0.05),
+                             cheek_size=0.06, smile=0.04, line=0.015, name=f"shp_{nm}_f")
+    S = ctx.spans
+    named = {"circle": [S[0][0], S[18][0]], "square": [S[2][0], S[21][0]], "triangle": [S[4][0], S[28][0]],
+             "star": [S[7][0]], "heart": [S[9][0]]}
+    own = {"circle": (ctx.line(2), ctx.line(3)), "square": (ctx.line(3), ctx.line(4)), "triangle": (ctx.line(4), ctx.line(5))}
+    dance = ctx.line(5)
+    shapes = {"circle": circle, "square": square, "triangle": tri, "star": star, "heart": heart}
+    base = {k: v.location.copy() for k, v in shapes.items()}
+
+    @ctx.on
+    def _shapes(f, t):
+        for k, root in shapes.items():
+            first = named[k][0]
+            pop = smooth((t - first + 0.1) / 0.3)
+            p = 0.0
+            for st in named[k]:
+                q = (t - st) / (0.9 * ctx.beat)
+                if 0 <= q <= 1:
+                    p = max(p, math.sin(math.pi * q))
+            spin, hop, sway = 0.0, 0.0, 0.0
+            if k in own and own[k][0] <= t < own[k][1]:
+                a = (t - own[k][0]) / (own[k][1] - own[k][0])
+                if k == "circle":
+                    spin = -2 * math.pi * 2 * a
+                elif k == "square":
+                    sway = math.radians(12) * math.sin(t * math.pi / ctx.beat)
+                else:
+                    hop = 0.35 * abs(math.sin(t * math.pi / ctx.beat))
+            if t >= dance:
+                hop += 0.15 * abs(math.sin((t + hash(k) % 7) * math.pi / ctx.beat))
+                sway += math.radians(8) * math.sin(t * 3 + len(k))
+            key(root, f, location=base[k] + V(0, 0, 0.08 * math.sin(t * 1.5 + len(k)) + hop))
+            key(root, f, scale=(max(pop * (1 + 0.2 * p), 0.001),) * 3)
+            key(root, f, rotation_euler=(0, spin + sway, 0))
+        for k, fc in faces.items():
+            fc.animate(f, t, ctx.sing(t) if (k in own and own[k][0] <= t < own[k][1]) or t >= dance else 0.0)
+
+    girl = Child("sh_girl", (0, 1.5, land.z(0, 1.5)), ctx, M, outfit=(0.6, 0.45, 0.95), dots=(1, 1, 1), hair="buns", dress=True,
+                 scale=0.95, blink_off=0.6, look_up=0.25)
+    girl.wave_win = [(ctx.line(1) - 0.2, ctx.line(2), 1), (dance - 0.2, ctx.dur + 1, 0), (dance - 0.2, ctx.dur + 1, 1)]
+
+    def close(root, lens=30):
+        p = base[[k for k, v in shapes.items() if v is root][0]]
+        return (lens, p + V(0.2, -3.0, -0.2), p, p + V(-0.1, -2.6, -0.1), p)
+
+    mid = V(0, y, gz + 3.2)
+    return {
+        "intro": [(24, (0.0, -5.0, gz + 2.0), (0.0, y, gz + 2.6), (0.0, -4.4, gz + 2.1), (0.0, y, gz + 2.8))],
+        "shapes": [(26, mid + V(0, -4.8, -0.6), mid, mid + V(0, -4.3, -0.4), mid)],
+        "circle": [close(circle)],
+        "square": [close(square)],
+        "triangle": [close(tri)],
+        "all": [(22, (0.0, -5.2, gz + 2.0), (0.0, y, gz + 2.7), (0.0, -5.8, gz + 2.2), (0.0, y, gz + 2.8))],
+        "end": [(22, (0.0, -5.8, gz + 2.2), (0.0, y, gz + 2.8), (0.0, -6.4, gz + 2.4), (0.0, y, gz + 2.9))],
+    }
+
+
 SETS = {
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
@@ -1177,6 +1282,7 @@ SETS = {
     "counting-ducks": (counting_ducks, None),
     "colours-song": (colours_song, None),
     "animal-sounds": (animal_sounds, None),
+    "shapes-song": (shapes_song, None),
 }
 for _a in ("cow", "pig", "duck", "sheep", "horse"):
     SETS[f"old-macdonald-{_a}"] = (old_macdonald, _a)

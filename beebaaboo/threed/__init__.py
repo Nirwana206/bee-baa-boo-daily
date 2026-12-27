@@ -19,4 +19,5 @@ RHYMES_3D = (
     "counting-ducks",
     "colours-song",
     "animal-sounds",
+    "shapes-song",
 )

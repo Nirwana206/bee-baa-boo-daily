@@ -466,6 +466,33 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "shapes-song",
+        "title": "The Shapes Song",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl and five big floating shapes: a circle, a square, a triangle, a star and a heart",
+        "scenes": {
+            "shapes": "a big circle, square and triangle floating over the grass, with a star and a heart",
+            "circle": "a big red circle rolling round and round",
+            "square": "a blue square showing its four straight sides",
+            "triangle": "a green triangle bouncing, its three sides lit up",
+            "all": "all five shapes dancing around a little girl",
+        },
+        "lines": [
+            L("shapes", 4, "Cir-|sˈɜː|C4|1 cle,|kəl|C4|1 square|skwˈɛɹ|G4|1 and|ænd|G4|1 tri-|tɹˈaɪ|A4|1 an-|æŋ|A4|1 gle,|ɡəl|G4|2"),
+            L("shapes", 3, "stars|stˈɑːɹz|F4|1 and|ænd|F4|1 hearts,|hˈɑːɹts|E4|1 look|lˈʊk|E4|1 at|æt|D4|1 them|ðɛm|D4|1 all!|ˈɔːl|C4|2"),
+            L("circle", 4, "Round|ɹˈaʊnd|G4|1 and|ænd|G4|1 round|ɹˈaʊnd|F4|1 the|ðə|F4|1 cir-|sˈɜː|E4|1 cle|kəl|E4|1 goes,|ɡˈoʊz|D4|2"),
+            L("square", 4, "square|skwˈɛɹ|G4|1 has|hæz|G4|1 four|fˈɔːɹ|F4|1 sides,|sˈaɪdz|F4|1 nice|nˈaɪs|E4|1 and|ænd|E4|1 straight,|stɹˈeɪt|D4|2"),
+            L("triangle", 4, "Tri-|tɹˈaɪ|C4|1 an-|æŋ|C4|1 gle|ɡəl|G4|1 has|hæz|G4|1 three|θɹˈiː|A4|1 sides,|sˈaɪdz|A4|1 see!|sˈiː|G4|2"),
+            L("all", 4, "Shapes|ʃˈeɪps|F4|1 are|ɑːɹ|F4|1 fun|fˈʌn|E4|1 to|tə|E4|1 find|fˈaɪnd|D4|1 each|ˈiːtʃ|D4|1 day!|dˈeɪ|C4|3"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
