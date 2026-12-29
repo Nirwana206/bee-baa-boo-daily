@@ -1654,7 +1654,165 @@ def weather_song(ctx, M, variant=None):
     }
 
 
+def _wheel(name, loc, r, parent, tyre, hub):
+    hubj = kit.empty(name, loc, parent=parent)
+    kit.cylinder(f"{name}_t", (0, 0, 0), r, 0.22, tyre, parent=hubj, seg=24, rot=(0, math.radians(90), 0))
+    kit.cylinder(f"{name}_h", (0.12 if loc[0] > 0 else -0.12, 0, 0), r * 0.45, 0.04, hub, parent=hubj, seg=16,
+                 rot=(0, math.radians(90), 0))
+    return hubj
+
+
+def _car(name, loc, rot_z, M):
+    """A little red toy car; it faces local -y, with eyes on the windscreen and a smile on the bumper."""
+    root = kit.empty(name, loc, rot=(0, 0, rot_z))
+    body = kit.empty(f"{name}_body", (0, 0, 0), parent=root)
+    red = kit.mat("car_red", (0.92, 0.15, 0.15), 0.35, coat=0.8)
+    glass = kit.mat("car_glass", (0.75, 0.9, 1.0), 0.1, coat=1.0)
+    kit.box(f"{name}_low", (0, 0, 0.58), (1.15, 1.9, 0.6), red, parent=body, bevel=0.18)
+    kit.box(f"{name}_cab", (0, 0.2, 1.12), (1.0, 1.05, 0.6), red, parent=body, bevel=0.22)
+    kit.box(f"{name}_ws", (0, -0.33, 1.1), (0.8, 0.02, 0.42), glass, parent=body)
+    for sx in (-1, 1):
+        kit.box(f"{name}_win{sx}", (0.505 * sx, 0.2, 1.14), (0.02, 0.8, 0.38), glass, parent=body)
+        kit.sphere(f"{name}_lamp{sx}", (0.38 * sx, -0.96, 0.66), (0.12, 0.04, 0.1),
+                   kit.mat("car_lamp", (1, 0.95, 0.6), 0.2, emit=(1, 0.9, 0.5), strength=1.5), parent=body, seg=16, rings=8)
+    face = kit.Face(body, lambda x, z: -0.35 if z > 0.85 else -0.96, M, 0.2, 1.12, (0.11, 0.15), 0.45, 0.2,
+                    cheek=(0.42, 0.62), cheek_size=0.08, smile=0.05, line=0.025, name=f"{name}_f")
+    tyre, hub = kit.mat("tyre", (0.1, 0.1, 0.12), 0.7), kit.mat("hub", (0.95, 0.95, 0.95), 0.3, metal=0.5)
+    wheels = [_wheel(f"{name}_w{sx}{sy}", (0.58 * sx, 0.62 * sy, 0.32), 0.32, root, tyre, hub) for sx in (-1, 1) for sy in (-1, 1)]
+    return root, body, face, wheels
+
+
+def _bus(name, loc, rot_z, M):
+    """A big yellow bus, facing local -y."""
+    root = kit.empty(name, loc, rot=(0, 0, rot_z))
+    body = kit.empty(f"{name}_body", (0, 0, 0), parent=root)
+    yel = kit.mat("bus_yel", (1.0, 0.75, 0.1), 0.35, coat=0.7)
+    glass = kit.mat("bus_glass", (0.6, 0.8, 1.0), 0.1, coat=1.0)
+    blk = kit.mat("bus_black", (0.12, 0.12, 0.15), 0.5)
+    kit.box(f"{name}_main", (0, 0, 1.1), (1.35, 3.6, 1.6), yel, parent=body, bevel=0.2)
+    kit.box(f"{name}_ws", (0, -1.81, 1.45), (1.05, 0.02, 0.6), glass, parent=body)
+    kit.box(f"{name}_stripe", (0, 0, 0.72), (1.37, 3.5, 0.08), blk, parent=body)
+    for sx in (-1, 1):
+        for k in range(4):
+            kit.box(f"{name}_win{sx}{k}", (0.68 * sx, -1.1 + 0.75 * k, 1.5), (0.02, 0.55, 0.45), glass, parent=body)
+        kit.sphere(f"{name}_lamp{sx}", (0.45 * sx, -1.82, 0.62), (0.13, 0.04, 0.11),
+                   kit.mat("car_lamp", (1, 0.95, 0.6), 0.2, emit=(1, 0.9, 0.5), strength=1.5), parent=body, seg=16, rings=8)
+    face = kit.Face(body, lambda x, z: -1.83, M, 0.25, 1.5, (0.13, 0.18), 0.95, 0.24, cheek=(0.5, 1.1), cheek_size=0.09,
+                    smile=0.05, line=0.03, name=f"{name}_f")
+    tyre, hub = kit.mat("tyre", (0.1, 0.1, 0.12), 0.7), kit.mat("hub", (0.95, 0.95, 0.95), 0.3, metal=0.5)
+    wheels = [_wheel(f"{name}_w{sx}{sy}", (0.66 * sx, 1.15 * sy, 0.36), 0.36, root, tyre, hub) for sx in (-1, 1) for sy in (-1, 1)]
+    return root, body, face, wheels
+
+
+def vehicles_song(ctx, M, variant=None):
+    """A little red car, then a big yellow bus, drive down a sunny road past two waving children."""
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.62, 0.25))
+    gz = land.z(0, 1.6)
+    L = [ctx.line(i) for i in range(12)]
+    S = ctx.spans
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(1, 0.95, 0.9), strength=0.2)
+    p0, d = V(0, 2.2, 0), V(-0.5, -0.866, 0)  # the road comes down towards us, so the vehicles show their faces
+    nrm = V(-d.y, d.x, 0)
+    face_rot = math.atan2(d.x, -d.y)  # turns local -y onto the road direction
+    kit.path("road", tuple(p0 - d * 14)[:2], tuple(p0 + d * 7)[:2], land, width=2.3, color=(0.42, 0.43, 0.47))
+    dash = kit.mat("road_dash", (1, 1, 1), 0.5)
+    for k in range(-12, 7):
+        c = p0 + d * (k * 1.0 + 0.3)
+        kit.box(f"dash{k}", (c.x, c.y, land.z(c.x, c.y) + 0.015), (0.08, 0.5, 0.02), dash, rot=(0, 0, face_rot))
+    for i, (k, side, w, r) in enumerate(((-5.0, -1, (1.0, 0.9, 0.75), (0.85, 0.3, 0.3)), (-1.8, -1, (0.92, 0.95, 1.0), (0.3, 0.5, 0.85)),
+                                         (-4.2, 1, (1.0, 0.95, 0.7), (0.4, 0.7, 0.35)))):
+        c = p0 + d * k + nrm * 3.4 * side
+        kit.house(f"town{i}", (c.x, c.y, land.z(c.x, c.y) - 0.1), wall=w, roof=r, size=1.3, rot_z=face_rot - math.pi / 2)
+    for i, (k, side) in enumerate(((-3.2, -1), (0.4, -1), (-4.8, 1))):
+        c = p0 + d * k + nrm * 2.3 * side
+        kit.tree(f"rtree{i}", (c.x, c.y, land.z(c.x, c.y) - 0.1), size=0.9, rnd=ctx.rnd)
+    kit.flowers(land, ctx, n=30, area_xy=(1.0, 4.0, -0.8, 2.0), avoid=((2.3, 2.6, 1.0),))
+    girl = Child("vh_girl", (2.75, 2.85, land.z(2.75, 2.85)), ctx, M, outfit=(0.6, 0.4, 0.95), dots=(1, 1, 1), hair="pigtails",
+                 dress=True, rot_z=math.radians(-30), blink_off=0.4)
+    boy = Child("vh_boy", (1.95, 2.45, land.z(1.95, 2.45)), ctx, M, outfit=(0.2, 0.7, 0.5), dots=(1, 0.9, 0.3), hair="short",
+                hair_col=(0.2, 0.12, 0.06), rot_z=math.radians(-25), blink_off=1.2)
+    car, car_body, car_face, car_wheels = _car("vh_car", (0, 0, 0), face_rot, M)
+    bus, bus_body, bus_face, bus_wheels = _bus("vh_bus", (0, 0, 0), face_rot, M)
+    # where each one is along the road (in metres from p0) over time
+    car_k = [(0.0, -11.0), (L[2] - 1.2, -11.0), (L[2] + 2.4, 0.4), (L[6] - 0.6, 0.4), (L[6] + 2.0, 2.6)]
+    bus_k = [(0.0, -14.0), (L[6] - 0.6, -14.0), (L[6] + 2.8, -1.6)]
+
+    def along(keys, t):
+        if t <= keys[0][0]:
+            return keys[0][1], 0.0
+        for (ta, ka), (tb, kb) in zip(keys, keys[1:]):
+            if ta <= t < tb:
+                return ka + (kb - ka) * smooth((t - ta) / (tb - ta)), (1.0 if kb != ka else 0.0)
+        return keys[-1][1], 0.0
+
+    def notes_of(line):
+        return [st for st, du in S if ctx.line(line) - 0.01 <= st < (ctx.line(line + 1) if line + 1 < 12 else ctx.dur)]
+
+    honks = {"car": notes_of(4) + notes_of(5), "bus": notes_of(8) + notes_of(9)}
+    beep_words = {"car": [S_t for i, S_t in enumerate(honks["car"])], "bus": honks["bus"]}
+    ink = {"car": (0.95, 0.2, 0.2), "bus": (1.0, 0.6, 0.05)}
+    labels = {
+        "car": _letter("vh_lbl_car", "CAR", (0, 0, 0), 0.6, kit.mat("vh_lbl_car", ink["car"], 0.4, emit=ink["car"], strength=0.9)),
+        "bus": _letter("vh_lbl_bus", "BUS", (0, 0, 0), 0.6, kit.mat("vh_lbl_bus", ink["bus"], 0.4, emit=ink["bus"], strength=0.9)),
+        "beep": _letter("vh_lbl_beep", "BEEP!", (0, 0, 0), 0.5, kit.mat("vh_lbl_beep", (0.2, 0.5, 1.0), 0.4, emit=(0.2, 0.5, 1.0), strength=1.0)),
+        "honk": _letter("vh_lbl_honk", "HONK!", (0, 0, 0), 0.5, kit.mat("vh_lbl_honk", (0.55, 0.3, 0.9), 0.4, emit=(0.55, 0.3, 0.9), strength=1.0)),
+    }
+    lbl_win = {"car": (L[2] + 1.0, L[4] - 0.2), "bus": (L[6] + 1.6, L[8] - 0.2), "beep": (L[4] - 0.1, L[6] - 0.3),
+               "honk": (L[8] - 0.1, L[10] - 0.3)}
+    for ch in (girl, boy):
+        ch.wave_win = [(L[2] + 1.0, L[3] + 1.0, 1), (L[6] + 1.6, L[7] + 1.2, 1), (L[10] - 0.2, ctx.dur, 0), (L[10] - 0.2, ctx.dur, 1)]
+
+    @ctx.on
+    def _drive(f, t):
+        for who, root, body, face, wheels, keys, r in (("car", car, car_body, car_face, car_wheels, car_k, 0.32),
+                                                       ("bus", bus, bus_body, bus_face, bus_wheels, bus_k, 0.36)):
+            k, moving = along(keys, t)
+            pos = p0 + d * k
+            key(root, f, location=V(pos.x, pos.y, land.z(pos.x, pos.y)))
+            for w in wheels:
+                key(w, f, rotation_euler=(-k / r, 0, 0))
+            bump = max([window(t, st - 0.02, st + 0.25, 0.1) for st in honks[who]] + [0.0])
+            sway = 0.03 * math.sin(t * 9) * moving
+            key(body, f, location=(0, 0, 0.12 * bump + 0.04 * abs(math.sin(t * math.pi / ctx.beat))))
+            key(body, f, scale=(1 + 0.05 * bump, 1 - 0.04 * bump, 1 + 0.06 * bump))
+            key(body, f, rotation_euler=(sway, 0, 0))
+            face.animate(f, t, bump * 1.0 + 0.3 * ctx.sing(t) * (1 - moving))
+        cpos, bpos = p0 + d * along(car_k, t)[0], p0 + d * along(bus_k, t)[0]
+        spots = {"car": cpos + V(0, 0, 2.2), "bus": bpos + V(0, 0, 3.0), "beep": cpos + V(0, 0, 2.2), "honk": bpos + V(0, 0, 3.0)}
+        for nm, o in labels.items():
+            a, b = lbl_win[nm]
+            g = window(t, a, b, 0.3)
+            if nm in ("beep", "honk"):
+                src = honks["car" if nm == "beep" else "bus"]
+                g *= 0.75 + 0.35 * max([window(t, st - 0.02, st + 0.3, 0.12) for st in src] + [0.0])
+            sp = spots[nm]
+            key(o, f, location=V(sp.x, sp.y - 0.4, land.z(sp.x, sp.y) + sp.z))
+            key(o, f, scale=(max(g, 0.001),) * 3)
+
+    kids = V(2.35, 2.65, gz + 1.0)
+    cs = p0 + d * 0.4
+    bs = p0 + d * -1.6
+    cz, bz = land.z(cs.x, cs.y), land.z(bs.x, bs.y)
+    return {
+        "intro": [(24, (0.3, -5.6, gz + 2.6), (0.0, 2.6, gz + 1.2), (0.5, -5.0, gz + 2.4), (0.2, 2.2, gz + 1.2))],
+        "road": [
+            (26, kids + V(-0.8, -3.9, 0.9), kids + V(0, 0, 0.3), kids + V(-0.5, -3.5, 0.8), kids + V(0, 0, 0.3)),
+            (24, (0.4, -5.2, gz + 2.0), (0.4, 1.8, gz + 1.2), (0.2, -4.6, gz + 1.9), (0.2, 1.6, gz + 1.2)),
+        ],
+        "car": [(26, (cs.x + 0.6, cs.y - 4.6, cz + 1.7), (cs.x, cs.y, cz + 0.8), (cs.x + 0.3, cs.y - 4.1, cz + 1.5),
+                 (cs.x, cs.y, cz + 0.8))],
+        "car-sound": [(24, (cs.x + 1.3, cs.y - 5.2, cz + 1.6), (cs.x + 1.2, cs.y + 0.4, cz + 1.0), (cs.x + 1.1, cs.y - 4.8, cz + 1.5),
+                       (cs.x + 1.2, cs.y + 0.4, cz + 1.0))],
+        "bus": [(24, (bs.x + 0.2, bs.y - 6.6, bz + 2.4), (bs.x - 0.2, bs.y - 0.4, bz + 1.3), (bs.x, bs.y - 6.0, bz + 2.2), (bs.x - 0.2, bs.y - 0.4, bz + 1.3))],
+        "bus-sound": [(24, (bs.x + 0.9, bs.y - 6.4, bz + 1.8), (bs.x + 0.2, bs.y - 1.0, bz + 1.2), (bs.x + 0.6, bs.y - 6.0, bz + 1.7),
+                       (bs.x + 0.2, bs.y - 1.0, bz + 1.2))],
+        "end": [(24, (0.3, -5.8, gz + 2.4), (0.2, 2.0, gz + 1.3), (0.3, -6.8, gz + 2.8), (0.2, 2.4, gz + 1.4))],
+    }
+
+
 SETS = {
+    "vehicles-song": (vehicles_song, None),
     "weather-song": (weather_song, None),
     "farmer-in-the-dell": (farmer_dell, None),
     "twinkle": (twinkle, None),

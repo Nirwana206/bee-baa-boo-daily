@@ -585,6 +585,45 @@ RHYMES.append(
 )
 
 
+# The vehicles song: our words on the Old MacDonald tune, two vehicles and their sounds.
+ROAD = "Down|dˈaʊn|G4|1 the|ðə|G4|1 road|ɹˈoʊd|G4|1 the|ðə|D4|1 cars|kˈɑːɹz|E4|1 all|ˈɔːl|E4|1 go,|ɡˈoʊ|D4|2"
+HOORAY = "Here|hˈɪɹ|B4|1 they|ðeɪ|B4|1 come,|kˈʌm|A4|1 hoo-|hʊ|A4|1 ray!|ɹˈeɪ|G4|3"
+
+
+def _vehicle(name, ipa, snd, sipa, art="a", aph="ɐ"):
+    return [
+        L(name, 4, f"And|ænd|D4|1 on|ˈɑːn|G4|1 the|ðə|G4|1 road|ɹˈoʊd|G4|1 there|ðɛɹ|D4|1 is|ɪz|E4|1 a|ɐ|E4|1 {name},|{ipa}|D4|2"),
+        L(name, 4, HOORAY),
+        L(f"{name}-sound", 5, f"With|wɪð|D4|0.5 {art}|{aph}|D4|0.5 {snd}|{sipa}|G4|1 {snd}|{sipa}|G4|1 here,|hˈɪɹ|G4|1 and|ænd|D4|0.5 "
+          f"{art}|{aph}|D4|0.5 {snd}|{sipa}|G4|1 {snd}|{sipa}|G4|1 there,|ðˈɛɹ|G4|1"),
+        L(f"{name}-sound", 6, f"here|hˈɪɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd},|{sipa}|G4|1 there|ðˈɛɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd},|{sipa}|G4|1 "
+          f"ev-|ˈɛv|G4|0.5 ery-|ɹi|G4|0.5 where|wˈɛɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd}|{sipa}|G4|0.5 {snd}!|{sipa}|G4|2.5"),
+    ]
+
+
+RHYMES.append(
+    {
+        "id": "vehicles-song",
+        "title": "Cars and Buses Go Beep Beep",
+        "key": "G",
+        "bpm": 128,
+        "window": 2,
+        "cast": "a little red car and a big yellow bus with smiling faces driving down a sunny town road, two children waving",
+        "scenes": {
+            "road": "two children waving by a sunny town road",
+            "car": "a little red car with a smiling face driving down the road",
+            "car-sound": "the little red car bouncing along and beeping its horn",
+            "bus": "a big yellow bus with a smiling face driving down the road",
+            "bus-sound": "the big yellow bus honking happily as it drives past the children",
+        },
+        "lines": [L("road", 4, ROAD), L("road", 4, HOORAY)]
+        + _vehicle("car", "kˈɑːɹ", "beep", "bˈiːp")
+        + _vehicle("bus", "bˈʌs", "honk", "hˈɑːŋk")
+        + [L("road", 4, ROAD), L("road", 4, HOORAY.replace("G4|3", "G4|4"))],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

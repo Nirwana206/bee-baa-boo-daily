@@ -23,4 +23,5 @@ RHYMES_3D = (
     "this-old-man",
     "farmer-in-the-dell",
     "weather-song",
+    "vehicles-song",
 )
