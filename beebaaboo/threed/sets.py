@@ -1513,7 +1513,149 @@ def farmer_dell(ctx, M, variant=None):
     }
 
 
+def weather_song(ctx, M, variant=None):
+    """Sunshine, then rain, then snow: each verse changes the sky over the same little garden."""
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.28, 0.6, 0.24))
+    gz = land.z(0, 1.6)
+    L = [ctx.line(i) for i in range(12)]
+    to_rain, to_snow = L[4] - 0.3, L[8] - 0.3
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.95, 0.95, 1.0), strength=0.2)
+    kit.house("wx_home", (-3.4, 6.2, land.z(-3.4, 6.2) - 0.1), wall=(1.0, 0.9, 0.75), roof=(0.85, 0.3, 0.3), size=1.4,
+              rot_z=math.radians(15))
+    kit.tree("wx_tree", (3.8, 5.6, land.z(3.8, 5.6) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.fence("wx_fence", (-5, 4.2), (5, 4.6), 14, land)
+    kit.flowers(land, ctx, n=36, area_xy=(-4, 4, -0.5, 3.8), avoid=((0, 1.6, 1.6), (2.4, 2.6, 0.9)))
+    girl = Child("wx_girl", (-0.65, 1.3, gz), ctx, M, outfit=(1.0, 0.45, 0.55), dots=(1, 1, 1), hair="buns", dress=True,
+                 rot_z=math.radians(12), blink_off=0.5)
+    boy = Child("wx_boy", (0.65, 1.3, gz), ctx, M, outfit=(0.3, 0.6, 0.95), dots=(1, 0.85, 0.3), hair="short",
+                hair_col=(0.25, 0.14, 0.07), rot_z=math.radians(-12), blink_off=1.3)
+    # sunny: a big smiling sun
+    sun_m = kit.mat("wx_sun", (1.0, 0.8, 0.25), 0.3, emit=(1.0, 0.72, 0.2), strength=1.4)
+    sun = kit.empty("wx_sun", (2.3, 7.5, gz + 6.6))
+    sb = kit.sphere("wx_sunball", (0, 0, 0), 0.9, sun_m, parent=sun, seg=40, rings=20)
+    sb.visible_shadow = False
+    rays = []
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        r = kit.cylinder(f"wx_ray{i}", (1.25 * math.cos(a), 0.1, 1.25 * math.sin(a)), 0.13, 0.4, sun_m, parent=sun, seg=10,
+                         r2=0.0, rot=(0, math.pi / 2 - a, 0))
+        r.visible_shadow = False
+        rays.append(r)
+    sun_face = kit.Face(sb, kit.sphere_front(1.0), M, 0.3, 0.15, (0.1, 0.15), -0.22, 0.25, cheek=(0.5, -0.15), cheek_size=0.12,
+                        smile=0.08, line=0.03, name="wx_sun_f")
+    # rainy: grey clouds, drops and a red umbrella over both children
+    grey = kit.clouds(ctx, ((-1.5, 5.0, gz + 5.4, 1.3), (1.6, 5.6, gz + 5.8, 1.5)), color=(0.55, 0.58, 0.68),
+                      glow=(0.3, 0.32, 0.4), strength=0.1, drift=0.0)
+    drop_m = kit.mat("wx_drop", (0.55, 0.8, 1.0), 0.05, emit=(0.4, 0.7, 1.0), strength=0.6, coat=1.0)
+    snow_m = kit.mat("wx_snow", (1, 1, 1), 0.6, emit=(0.9, 0.95, 1.0), strength=0.5)
+    fall = []
+    for i in range(70):
+        x, y = ctx.rnd.uniform(-3.2, 3.2), ctx.rnd.uniform(-0.4, 3.6)
+        d = kit.sphere(f"wx_drop{i}", (x, y, gz + 3), (0.03, 0.03, 0.1), drop_m, seg=10, rings=6)
+        f = kit.sphere(f"wx_flake{i}", (x, y, gz + 3), 0.06, snow_m, seg=10, rings=6)
+        d.visible_shadow = f.visible_shadow = False
+        fall.append((d, f, x, y, ctx.rnd.uniform(0, 5.5)))
+    brolly = kit.empty("wx_brolly", (0, 1.25, gz + 2.75))
+    red = kit.mat("wx_brolly", (0.95, 0.2, 0.25), 0.4, coat=0.5)
+    kit.cylinder("wx_brolly_top", (0, 0, 0.2), 1.45, 0.55, red, parent=brolly, seg=8, r2=0.06, smooth_shade=False)
+    kit.sphere("wx_brolly_tip", (0, 0, 0.5), 0.07, red, parent=brolly, seg=12, rings=6)
+    kit.cylinder("wx_brolly_stick", (0, 0, -0.75), 0.035, 1.9, kit.mat("wx_stick", (0.3, 0.2, 0.15), 0.5), parent=brolly, seg=8)
+    # snowy: a white blanket on the grass and a smiling snowman
+    blanket = kit.sphere("wx_blanket", (0, 3, -29.5 + 0.02), 30.0, kit.mat("wx_blanket", (0.96, 0.97, 1.0), 0.7, sss=0.2),
+                         seg=96, rings=48)
+    snowman = kit.empty("wx_snowman", (2.4, 2.6, land.z(2.4, 2.6)), rot=(0, 0, math.radians(-20)))
+    wm = kit.mat("wx_snowman", (0.97, 0.98, 1.0), 0.6, sss=0.25)
+    kit.sphere("wx_sm_low", (0, 0, 0.5), 0.55, wm, parent=snowman)
+    kit.sphere("wx_sm_mid", (0, 0, 1.25), 0.4, wm, parent=snowman)
+    smh = kit.sphere("wx_sm_head", (0, 0, 1.85), 0.3, wm, parent=snowman, seg=32, rings=16)
+    kit.Face(smh, kit.sphere_front(0.3), M, 0.1, 0.05, (0.04, 0.05), -0.09, 0.08, name="wx_sm_f")
+    kit.cylinder("wx_sm_nose", (0, -0.36, 1.85), 0.045, 0.22, kit.mat("wx_carrot", (1.0, 0.5, 0.1), 0.5), parent=snowman,
+                 seg=12, r2=0.0, rot=(math.radians(90), 0, 0))
+    scarf = kit.mat("wx_scarf", (0.9, 0.2, 0.25), 0.7, sheen=0.6)
+    kit.torus("wx_sm_scarf", (0, 0, 1.58), 0.27, 0.07, scarf, parent=snowman)
+    hat = kit.mat("wx_sm_hat", (0.15, 0.15, 0.2), 0.5)
+    kit.cylinder("wx_sm_brim", (0, 0, 2.1), 0.32, 0.04, hat, parent=snowman, seg=24)
+    kit.cylinder("wx_sm_top", (0, 0, 2.28), 0.2, 0.34, hat, parent=snowman, seg=24)
+    for i, z in enumerate((1.4, 1.2, 1.0)):
+        kit.sphere(f"wx_sm_btn{i}", (0, -0.4 + 0.05 * (1.4 - z), z), 0.045, hat, parent=snowman, seg=12, rings=6)
+    caps = []
+    for ch, cl in ((girl, (0.55, 0.35, 0.9)), (boy, (0.2, 0.7, 0.45))):
+        cap = kit.empty(f"{ch.root.name}_wcap", (0, 0.05, 0.3), parent=ch.head)
+        cm = kit.mat(f"wx_cap{cl}", cl, 0.8, sheen=0.8)
+        kit.sphere(f"{ch.root.name}_wcap_s", (0, 0, 0), (0.56, 0.58, 0.42), cm, parent=cap)
+        kit.sphere(f"{ch.root.name}_wcap_p", (0, 0, 0.45), 0.14, kit.mat("wx_pom", (1, 1, 1), 0.9, sheen=1.0), parent=cap,
+                   seg=16, rings=8)
+        caps.append(cap)
+    # the weather word, big and bright, on the lines that name it
+    words = []
+    for k, (w, c, x) in enumerate((("SUNNY", (1.0, 0.7, 0.15), -0.15), ("RAINY", (0.15, 0.4, 1.0), 0.0),
+                                   ("SNOWY", (0.45, 0.75, 1.0), 0.6))):
+        words.append(_letter(f"wx_word{k}", w, (x, 0.4, gz + 2.95), 0.6,
+                             kit.mat(f"wx_word{k}", c, 0.4, emit=c, strength=1.0)))
+    word_win = [(L[3] - 0.1, L[4] - 0.5), (L[7] - 0.1, L[8] - 0.5), (L[11] - 0.1, ctx.dur - 0.5)]
+    for ch in (girl, boy):
+        ch.wave_win = [(L[2] - 0.2, L[3] + 0.5, 0), (L[2] - 0.2, L[3] + 0.5, 1), (L[10] - 0.2, L[11] + 0.5, 0),
+                       (L[10] - 0.2, L[11] + 0.5, 1)]
+    jumps = [(L[3], L[4] - 0.4), (L[7], L[8] - 0.4), (L[11], ctx.dur - 1.0)]
+
+    def hopper(ch):
+        def _f(f, t):
+            hop = 0.0
+            for a, b in jumps:
+                if a <= t < b:
+                    hop = 0.22 * abs(math.sin((t - a) * math.pi / ctx.beat))
+            key(ch.root, f, location=ch.base + V(0, 0, hop))
+        return _f
+
+    girl.extra, boy.extra = hopper(girl), hopper(boy)
+
+    @ctx.on
+    def _weather(f, t):
+        sunny = 1 - smooth((t - to_rain) / 0.8)
+        wet = smooth((t - to_rain) / 0.8) * (1 - smooth((t - to_snow) / 0.8))
+        cold = smooth((t - to_snow) / 0.8)
+        key(sun, f, scale=(max(sunny, 0.001),) * 3)
+        key(sun, f, location=(2.3, 7.5, gz + 6.6 + 0.1 * math.sin(t * 2)))
+        key(sun, f, rotation_euler=(0, 0.15 * math.sin(t * 1.5), 0))
+        sun_face.animate(f, t, ctx.sing(t) if sunny > 0.5 else 0.0)
+        for root in grey:
+            key(root, f, scale=(max(wet, 0.001),) * 3)
+        for d, fl, x, y, ph in fall:
+            z = gz + 5.5 - ((t * 7 + ph) % 5.5)
+            key(d, f, location=(x, y, z))
+            key(d, f, scale=(0.03 * wet + 0.0005, 0.03 * wet + 0.0005, 0.1 * wet + 0.0005))
+            zs = gz + 5.5 - ((t * 1.1 + ph) % 5.5)
+            key(fl, f, location=(x + 0.25 * math.sin(t * 1.3 + ph * 3), y, zs))
+            key(fl, f, scale=(max(0.06 * cold, 0.0005),) * 3)
+        key(brolly, f, scale=(max(wet, 0.001),) * 3)
+        key(blanket, f, location=(0, 3, -29.5 - 0.3 + 0.42 * cold))
+        sm = smooth((t - L[10] + 0.5) / 1.0)
+        key(snowman, f, scale=(max(sm, 0.001),) * 3)
+        for cap in caps:
+            key(cap, f, scale=(max(cold, 0.001),) * 3)
+        for w, (a, b) in zip(words, word_win):
+            g = window(t, a, b, 0.3)
+            key(w, f, scale=(max(g * (1 + 0.08 * math.sin(t * 5)), 0.001),) * 3)
+
+    kids = V(0, 1.3, gz + 1.5)
+    sky_sun = V(2.0, 7.5, gz + 5.4)
+    return {
+        "intro": [(24, (0.2, -5.6, gz + 2.2), (0, 3.0, gz + 2.2), (0.0, -4.8, gz + 2.0), (0, 3.0, gz + 2.0))],
+        "ask": [
+            (26, kids + V(0.6, -4.4, 0.3), kids + V(0, 0, 0.1), kids + V(0.2, -4.0, 0.2), kids + V(0, 0, 0.1)),
+            (26, kids + V(-0.8, -4.4, 0.0), kids + V(0, 0, 0.2), kids + V(-0.3, -4.0, 0.1), kids + V(0, 0, 0.2)),
+            (26, kids + V(0.2, -4.6, -0.2), kids + V(0, 0, 0.4), kids + V(0.4, -4.1, -0.1), kids + V(0, 0, 0.4)),
+        ],
+        "sun": [(24, kids + V(-0.2, -4.8, 0.0), sky_sun, kids + V(0.0, -5.2, 0.2), kids + V(0.3, 2.0, 1.2))],
+        "rain": [(24, kids + V(0.3, -4.8, 0.4), kids + V(0, 0.8, 1.0), kids + V(0.1, -4.3, 0.3), kids + V(0, 0.5, 0.7))],
+        "snow": [(24, kids + V(-0.4, -5.0, 0.3), kids + V(0.9, 0.8, 0.4), kids + V(0.1, -5.4, 0.5), kids + V(0.9, 0.8, 0.6))],
+        "end": [(24, kids + V(0.2, -5.4, 0.5), kids + V(0.6, 1.0, 0.5), kids + V(0.2, -6.4, 0.9), kids + V(0.6, 2.0, 0.8))],
+    }
+
+
 SETS = {
+    "weather-song": (weather_song, None),
     "farmer-in-the-dell": (farmer_dell, None),
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),

@@ -553,6 +553,38 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "weather-song",
+        "title": "What's the Weather Song",
+        "key": "F",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl and boy in a garden as the weather changes from sunshine to rain to snow, with a smiling sun and a snowman",
+        "scenes": {
+            "ask": "a little girl and boy looking up at the sky and wondering what the weather is",
+            "sun": "a big smiling sun shining over the garden while the children dance",
+            "rain": "grey clouds and raindrops, the children under a red umbrella",
+            "snow": "snowflakes falling on a snowy garden with a smiling snowman",
+        },
+        "lines": [
+            L("ask", 4, "What's|wˈʌts|F4|1 the|ðə|G4|1 weath-|wˈɛ|A4|1 er,|ðɚ|F4|1 what's|wˈʌts|F4|1 the|ðə|G4|1 weath-|wˈɛ|A4|1 er|ðɚ|F4|1"),
+            L("ask", 3, "like|lˈaɪk|A4|1 to-|tə|A#4|1 day?|dˈeɪ|C5|2 Like|lˈaɪk|A4|1 to-|tə|A#4|1 day?|dˈeɪ|C5|2"),
+            L("sun", 6, "The|ðə|C5|0.5 sun|sˈʌn|D5|0.5 is|ɪz|C5|0.5 shin-|ʃˈaɪ|A#4|0.5 ing|nɪŋ|A4|1 bright,|bɹˈaɪt|F4|1 the|ðə|C5|0.5 sun|sˈʌn|D5|0.5 is|ɪz|C5|0.5 shin-|ʃˈaɪ|A#4|0.5 ing|nɪŋ|A4|1 bright,|bɹˈaɪt|F4|1"),
+            L("sun", 3, "Sun-|sˈʌ|F4|1 ny|ni|C4|1 day!|dˈeɪ|F4|2 sun-|sˈʌ|F4|1 ny|ni|C4|1 day!|dˈeɪ|F4|2"),
+            L("ask", 4, "What's|wˈʌts|F4|1 the|ðə|G4|1 weath-|wˈɛ|A4|1 er,|ðɚ|F4|1 what's|wˈʌts|F4|1 the|ðə|G4|1 weath-|wˈɛ|A4|1 er|ðɚ|F4|1"),
+            L("ask", 3, "like|lˈaɪk|A4|1 to-|tə|A#4|1 day?|dˈeɪ|C5|2 Like|lˈaɪk|A4|1 to-|tə|A#4|1 day?|dˈeɪ|C5|2"),
+            L("rain", 6, "Pit-|pˈɪ|C5|0.5 ter|tɚ|D5|0.5 pat-|pˈæ|C5|0.5 ter|tɚ|A#4|0.5 rain-|ɹˈeɪn|A4|1 drops,|dɹɑːps|F4|1 pit-|pˈɪ|C5|0.5 ter|tɚ|D5|0.5 pat-|pˈæ|C5|0.5 ter|tɚ|A#4|0.5 rain-|ɹˈeɪn|A4|1 drops,|dɹɑːps|F4|1"),
+            L("rain", 3, "Rain-|ɹˈeɪ|F4|1 y|ni|C4|1 day!|dˈeɪ|F4|2 rain-|ɹˈeɪ|F4|1 y|ni|C4|1 day!|dˈeɪ|F4|2"),
+            L("ask", 4, "What's|wˈʌts|F4|1 the|ðə|G4|1 weath-|wˈɛ|A4|1 er,|ðɚ|F4|1 what's|wˈʌts|F4|1 the|ðə|G4|1 weath-|wˈɛ|A4|1 er|ðɚ|F4|1"),
+            L("ask", 3, "like|lˈaɪk|A4|1 to-|tə|A#4|1 day?|dˈeɪ|C5|2 Like|lˈaɪk|A4|1 to-|tə|A#4|1 day?|dˈeɪ|C5|2"),
+            L("snow", 6, "See|sˈiː|C5|0.5 the|ðə|D5|0.5 snow|snˈoʊ|C5|0.5 is|ɪz|A#4|0.5 fall-|fˈɔː|A4|1 ing,|lɪŋ|F4|1 see|sˈiː|C5|0.5 the|ðə|D5|0.5 snow|snˈoʊ|C5|0.5 is|ɪz|A#4|0.5 fall-|fˈɔː|A4|1 ing,|lɪŋ|F4|1"),
+            L("snow", 3, "Snow-|snˈoʊ|F4|1 y|i|C4|1 day!|dˈeɪ|F4|2 snow-|snˈoʊ|F4|1 y|i|C4|1 day!|dˈeɪ|F4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
