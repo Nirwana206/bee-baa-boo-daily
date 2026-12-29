@@ -2195,7 +2195,161 @@ def fruits_song(ctx, M, variant=None):
     }
 
 
+def wash_hands(ctx, M, variant=None):
+    """Two children at a bathroom sink: soap and bubbles, then running water, then a towel and high fives."""
+    kit.day_look(warm=True)
+    tile = kit.striped("wh_tile", (0.45, 0.72, 0.95), (0.75, 0.88, 1.0), 14.0, axis="X")
+    kit.box("wh_floor", (0, 0.5, -0.05), (12, 9, 0.1), kit.striped("wh_floor", (0.9, 0.82, 0.7), (0.75, 0.62, 0.5), 18.0))
+    kit.box("wh_wall", (0, 3.3, 3.5), (12, 0.3, 7.0), tile)
+    kit.box("wh_wall_l", (-4.2, 0.8, 3.5), (0.3, 5.5, 7.0), kit.mat("wh_side", (0.6, 0.8, 0.95), 0.8))
+    kit.box("wh_mirror_f", (0, 3.12, 2.75), (1.9, 0.06, 1.25), kit.mat("wh_mframe", (1.0, 0.85, 0.45), 0.4, coat=0.5), bevel=0.05)
+    kit.box("wh_mirror", (0, 3.08, 2.75), (1.7, 0.04, 1.05), kit.mat("wh_glass", (0.62, 0.78, 0.92), 0.1, coat=1.0))
+    kit.area("wh_room", (0.0, -2.8, 4.6), (math.radians(38), 0, 0), 380, 5, (1.0, 0.95, 0.88))
+    kit.point("wh_fill", (2.4, 1.0, 2.6), 30, (1.0, 0.85, 0.7), size=0.5)
+    white = kit.mat("wh_porcelain", (0.97, 0.97, 0.99), 0.25, coat=0.6)
+    chrome = kit.mat("wh_chrome", (0.85, 0.87, 0.9), 0.15, metal=0.9)
+    kit.box("wh_counter", (0, 1.2, 0.37), (2.9, 0.8, 0.74), kit.mat("wh_cab", (0.55, 0.78, 0.65), 0.5), bevel=0.05)
+    kit.box("wh_top", (0, 1.2, 0.77), (3.0, 0.85, 0.08), white, bevel=0.03)
+    kit.sphere("wh_basin", (0, 1.25, 0.8), (0.62, 0.32, 0.06), kit.mat("wh_bowl", (0.82, 0.9, 1.0), 0.2, coat=0.8), seg=32, rings=8)
+    kit.cylinder("wh_tap", (0, 0.92, 0.98), 0.05, 0.36, chrome, seg=16)
+    kit.cylinder("wh_spout", (0, 1.04, 1.15), 0.045, 0.28, chrome, seg=16, rot=(math.radians(90), 0, 0))
+    kit.sphere("wh_knob", (0, 0.92, 1.2), 0.08, chrome, seg=16, rings=8)
+    soap = kit.box("wh_soap", (0.95, 1.05, 0.86), (0.28, 0.16, 0.1), kit.mat("wh_soap", (1.0, 0.6, 0.75), 0.3), bevel=0.04)
+    Animal("wh_duck", (-1.1, 1.1, 0.8), ctx, M, kind="duck", scale=0.32, rot_z=math.radians(25), blink_off=0.7, sings=False)
+    rail_y = 2.6
+    kit.cylinder("wh_rail", (-4.0, rail_y, 1.75), 0.03, 1.0, chrome, seg=12, rot=(math.radians(90), 0, 0))
+    towel = kit.empty("wh_towel", (-3.95, rail_y, 1.45))
+    kit.box("wh_towel_b", (0, 0, 0), (0.06, 0.75, 0.6), kit.mat("wh_towel", (1.0, 0.55, 0.7), 0.95, sheen=1.0), parent=towel,
+            bevel=0.03)
+    girl = Child("wh_girl", (-0.55, 1.95, 0.3), ctx, M, outfit=(0.95, 0.55, 0.3), dots=(1, 1, 1), hair="pigtails", dress=True,
+                 rot_z=math.radians(6), blink_off=0.4)
+    boy = Child("wh_boy", (0.55, 1.95, 0.3), ctx, M, outfit=(0.35, 0.55, 1.0), dots=(1, 0.9, 0.3), hair="short",
+                hair_col=(0.2, 0.12, 0.06), rot_z=math.radians(-6), blink_off=1.2)
+    for i, x in enumerate((-0.55, 0.55)):
+        kit.box(f"wh_stool{i}", (x, 1.95, 0.15), (0.75, 0.6, 0.3), kit.mat("wh_stool", (1.0, 0.8, 0.3), 0.5), bevel=0.05)
+    L = [ctx.line(i) for i in range(12)]
+    bubble_m = kit.mat("wh_bubble", (0.9, 0.95, 1.0), 0.05, coat=1.0, emit=(0.75, 0.85, 1.0), strength=0.35)
+    bubbles = []
+    for i in range(30):
+        b = kit.sphere(f"wh_bub{i}", (0, 0, 0), 0.08, bubble_m, seg=16, rings=8)
+        b.visible_shadow = False
+        bubbles.append((b, ctx.rnd.uniform(-1.0, 1.0), ctx.rnd.uniform(0, 1), ctx.rnd.uniform(0.05, 0.12)))
+    water_m = kit.mat("wh_water", (0.5, 0.78, 1.0), 0.05, coat=1.0, emit=(0.4, 0.7, 1.0), strength=0.5)
+    stream = kit.cylinder("wh_stream", (0, 1.18, 0.96), 0.035, 0.36, water_m, seg=12)
+    drops = [kit.sphere(f"wh_drop{i}", (0, 0, 0), 0.04, water_m, seg=10, rings=6) for i in range(14)]
+    words = [("WASH", (1.0, 0.45, 0.6), 0), ("RINSE", (0.25, 0.55, 1.0), 4), ("DRY", (1.0, 0.6, 0.15), 8)]
+    labels = [(_letter(f"wh_lbl{k}", w, (0, 1.5, 3.05), 0.55, kit.mat(f"wh_lbl{k}", c, 0.4, emit=c, strength=0.5)), li)
+              for k, (w, c, li) in enumerate(words)]
+
+    def act(t):
+        if t < L[0] - 0.2:
+            return "idle"
+        if t < L[2]:
+            return "soap"
+        if t < L[4] - 0.2:
+            return "rub"
+        if t < L[6]:
+            return "rinse"
+        if t < L[7]:
+            return "splash"
+        if t < L[8] - 0.2:
+            return "rinse"
+        if t < L[10]:
+            return "dry"
+        if t < L[11]:
+            return "five"
+        return "hooray"
+
+    def arms(a, t, sx, inner):
+        b = ctx.beat
+        if a == "soap":
+            return -1.2 + 0.08 * math.sin(t * 6), -sx * (0.06 + 0.05 * math.sin(t * 6))
+        if a == "rub":
+            return -1.2 + 0.1 * math.sin(t * 14 + sx), -sx * (0.04 + 0.06 * math.sin(t * 14))
+        if a == "rinse":
+            return -1.0 + 0.05 * math.sin(t * 4), -sx * 0.1
+        if a == "splash":
+            return -1.25 + 0.35 * math.sin(2 * math.pi * t / (b / 2) + sx), -sx * 0.15
+        if a == "dry":
+            return -1.15 + 0.12 * abs(math.sin(math.pi * t / (b / 2))), -sx * 0.05
+        if a == "five":
+            if inner:
+                return -0.25, -sx * (2.2 + 0.25 * abs(math.sin(math.pi * t / b)))
+            return -0.3, -sx * 0.3
+        if a == "hooray":
+            return -0.2, -sx * 2.7
+        return -0.3, -sx * 0.31
+
+    def mover(ch, inner_i, phase):
+        last = {"a": "idle", "t": 0.0}
+
+        def _f(f, t):
+            a = act(t)
+            if a != last["a"]:
+                last["p"], last["a"], last["t"] = last["a"], a, t
+            prev = last.get("p", "idle")
+            w = smooth((t - last["t"]) / 0.25)
+            for i, sh in enumerate(ch.arms):
+                sx = -1 if i == 0 else 1
+                a1 = arms(a, t + phase, sx, i == inner_i)
+                a0 = arms(prev, t + phase, sx, i == inner_i)
+                key(sh, f, rotation_euler=(a0[0] + (a1[0] - a0[0]) * w, a0[1] + (a1[1] - a0[1]) * w, 0))
+            turn = (math.radians(28) * (1 if inner_i == 1 else -1)) if a == "five" else 0.0
+            hop = 0.3 * abs(math.sin(math.pi * t / ctx.beat)) if a == "hooray" else 0.0
+            key(ch.root, f, location=ch.base + V(0, 0, hop))
+            key(ch.root, f, rotation_euler=(0, 0, ch.rot0 + turn * smooth((t - L[10] + 0.3) / 0.4)))
+        return _f
+
+    girl.extra, boy.extra = mover(girl, 1, 0.0), mover(boy, 0, 0.07)
+
+    @ctx.on
+    def _sink(f, t):
+        foam = window(t, L[0] + 1.0, L[4] - 0.4, 0.5)
+        for b, x, ph, r in bubbles:
+            p = ((t * 0.35) + ph) % 1
+            key(b, f, location=(x * 0.9 + 0.15 * math.sin(t * 1.5 + ph * 7), 1.35 - 0.3 * p, 1.05 + 2.2 * p))
+            key(b, f, scale=(max(r * foam * math.sin(math.pi * p) * 1.6, 0.0005),) * 3)
+        running = window(t, L[4] - 0.3, L[8] - 0.4, 0.2)
+        key(stream, f, scale=(max(running, 0.001), max(running, 0.001), max(running, 0.001)))
+        splash = window(t, L[6] - 0.1, L[7] + 0.4, 0.2)
+        for i, d in enumerate(drops):
+            p = ((t * 1.6) + i / len(drops)) % 1
+            ang = i * 2.4
+            key(d, f, location=(0.55 * p * math.cos(ang), 1.25 + 0.3 * p * math.sin(ang), 0.85 + 0.9 * p - 1.1 * p * p))
+            key(d, f, scale=(max(0.08 * splash * (1 - p), 0.0005),) * 3)
+        key(soap, f, location=(0.95, 1.05, 0.86 + 0.05 * window(t, L[0], L[2], 0.3) * abs(math.sin(t * 6))))
+        hold = window(t, L[8] - 0.5, L[10] - 0.1, 0.4)
+        pos = V(-3.95, rail_y, 1.45).lerp(V(0, 1.55, 1.25), hold)
+        key(towel, f, location=pos + V(0.05 * math.sin(t * 8) * hold, 0, 0.04 * math.sin(t * 9) * hold))
+        key(towel, f, rotation_euler=(0, 0, math.radians(90) * hold))
+        for lab, li in labels:
+            g = window(t, L[li] - 0.2, L[li + 2] - 0.2, 0.3)
+            key(lab, f, scale=(max(g * (1 + 0.06 * math.sin(t * 5)), 0.001),) * 3)
+
+    kids = V(0, 1.9, 1.5)
+    return {
+        "intro": [(24, (0.4, -3.6, 2.4), (0, 2.2, 1.5), (0.1, -3.0, 2.2), (0, 2.0, 1.5))],
+        "wash": [
+            (26, kids + V(0.3, -4.2, 0.6), kids + V(0, 0, 0.1), kids + V(0.1, -3.8, 0.5), kids + V(0, 0, 0.1)),
+            (26, kids + V(-0.5, -4.1, 0.5), kids + V(0, 0, 0.1), kids + V(-0.2, -3.7, 0.5), kids + V(0, 0, 0.1)),
+        ],
+        "bubbles": [(26, kids + V(0.2, -3.8, 0.4), kids + V(0, -0.3, 0.3), kids + V(0.0, -4.4, 0.6), kids + V(0, -0.3, 0.5))],
+        "rinse": [
+            (28, kids + V(0.5, -3.6, 0.7), kids + V(0, -0.6, -0.2), kids + V(0.2, -3.3, 0.6), kids + V(0, -0.6, -0.2)),
+            (26, kids + V(-0.4, -4.0, 0.5), kids + V(0, -0.2, 0.0), kids + V(-0.1, -3.7, 0.5), kids + V(0, -0.2, 0.0)),
+        ],
+        "splash": [(26, kids + V(0.0, -3.9, 0.8), kids + V(0, -0.5, -0.1), kids + V(0.2, -3.5, 0.7), kids + V(0, -0.5, -0.1))],
+        "dry": [
+            (26, kids + V(-0.6, -4.0, 0.5), kids + V(-0.3, 0, 0.1), kids + V(-0.2, -3.8, 0.5), kids + V(0, 0, 0.1)),
+            (26, kids + V(0.4, -4.1, 0.5), kids + V(0, 0, 0.1), kids + V(0.1, -3.8, 0.5), kids + V(0, 0, 0.1)),
+        ],
+        "five": [(26, kids + V(0.0, -4.0, 0.6), kids + V(0, 0, 0.4), kids + V(0.0, -4.6, 0.8), kids + V(0, 0, 0.4))],
+        "end": [(24, kids + V(0.0, -4.6, 0.8), kids + V(0, 0, 0.4), kids + V(0.0, -5.0, 1.0), kids + V(0, 0, 0.5))],
+    }
+
+
 SETS = {
+    "wash-hands-song": (wash_hands, None),
     "fruits-song": (fruits_song, None),
     "days-of-the-week": (days_train, None),
     "body-parts-song": (body_parts, None),

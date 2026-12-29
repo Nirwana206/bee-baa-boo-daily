@@ -727,6 +727,41 @@ RHYMES.append(
 )
 
 
+# Wash your hands: our words on the Row Row Row Your Boat tune; two children at a bathroom sink.
+RHYMES.append(
+    {
+        "id": "wash-hands-song",
+        "title": "Wash Your Hands Song",
+        "key": "C",
+        "bpm": 116,
+        "window": 2,
+        "cast": "a little girl and boy at a bathroom sink washing their hands, with soap bubbles, a rubber duck and a fluffy towel",
+        "scenes": {
+            "wash": "a little girl and boy at a bathroom sink with a bar of soap",
+            "bubbles": "the children rubbing their hands with lots of soap bubbles floating up",
+            "rinse": "water running from the tap as the children rinse their hands",
+            "splash": "the children splashing water happily at the sink",
+            "dry": "the children drying their hands on a fluffy pink towel",
+            "five": "the children giving each other high fives with clean hands",
+        },
+        "lines": [
+            L("wash", 3, "Wash,|wˈɑːʃ|C4|1.5 wash,|wˈɑːʃ|C4|1.5 wash|wˈɑːʃ|C4|1 your|jɚ|D4|0.5 hands,|hˈændz|E4|1.5"),
+            L("wash", 3, "make|mˈeɪk|E4|1 them|ðɛm|D4|0.5 nice|nˈaɪs|E4|1 and|ænd|F4|0.5 clean,|klˈiːn|G4|3"),
+            L("bubbles", 6, "rub|ɹˈʌb|C5|0.5 a|ɐ|C5|0.5 dub,|dˈʌb|C5|0.5 rub|ɹˈʌb|G4|0.5 a|ɐ|G4|0.5 dub,|dˈʌb|G4|0.5 rub|ɹˈʌb|E4|0.5 a|ɐ|E4|0.5 dub,|dˈʌb|E4|0.5 rub|ɹˈʌb|C4|0.5 a|ɐ|C4|0.5 dub,|dˈʌb|C4|0.5"),
+            L("bubbles", 3, "bub-|bˈʌ|G4|1 bles|bəlz|F4|0.5 in|ɪn|E4|1 be-|bɪ|D4|0.5 tween!|twˈiːn|C4|3"),
+            L("rinse", 3, "Rinse,|ɹˈɪns|C4|1.5 rinse,|ɹˈɪns|C4|1.5 rinse|ɹˈɪns|C4|1 your|jɚ|D4|0.5 hands,|hˈændz|E4|1.5"),
+            L("rinse", 3, "splish|splˈɪʃ|E4|1 and|ænd|D4|0.5 splash|splˈæʃ|E4|1 a-|ɐ|F4|0.5 round,|ɹˈaʊnd|G4|3"),
+            L("splash", 6, "splish,|splˈɪʃ|C5|0.5 splash,|splˈæʃ|C5|0.5 splish,|splˈɪʃ|C5|0.5 splash,|splˈæʃ|G4|0.5 splish,|splˈɪʃ|G4|0.5 splash,|splˈæʃ|G4|0.5 splish,|splˈɪʃ|E4|0.5 splash,|splˈæʃ|E4|0.5 splish,|splˈɪʃ|E4|0.5 splash,|splˈæʃ|C4|0.5 splish,|splˈɪʃ|C4|0.5 splash,|splˈæʃ|C4|0.5"),
+            L("splash", 3, "now|nˈaʊ|G4|1 they're|ðɛɹ|F4|0.5 nice|nˈaɪs|E4|1 and|ænd|D4|0.5 clean!|klˈiːn|C4|3"),
+            L("dry", 3, "Dry,|dɹˈaɪ|C4|1.5 dry,|dɹˈaɪ|C4|1.5 dry|dɹˈaɪ|C4|1 your|jɚ|D4|0.5 hands,|hˈændz|E4|1.5"),
+            L("dry", 3, "pat|pˈæt|E4|1 them|ðɛm|D4|0.5 soft|sˈɔːft|E4|1 and|ænd|F4|0.5 dry,|dɹˈaɪ|G4|3"),
+            L("five", 6, "high|hˈaɪ|C5|0.5 five,|fˈaɪv|C5|0.5 high|hˈaɪ|C5|0.5 five,|fˈaɪv|G4|0.5 high|hˈaɪ|G4|0.5 five,|fˈaɪv|G4|0.5 high|hˈaɪ|E4|0.5 five,|fˈaɪv|E4|0.5 high|hˈaɪ|E4|0.5 five,|fˈaɪv|C4|0.5 high|hˈaɪ|C4|0.5 five,|fˈaɪv|C4|0.5"),
+            L("five", 3, "now|nˈaʊ|G4|1 we're|wɪɹ|F4|0.5 clean,|klˈiːn|E4|1 hoo-|hʊ|D4|0.5 ray!|ɹˈeɪ|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
