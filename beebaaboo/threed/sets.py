@@ -2070,7 +2070,133 @@ def days_train(ctx, M, variant=None):
     }
 
 
+def fruits_song(ctx, M, variant=None):
+    """A picnic: a smiling apple, then a banana, then grapes pop up and bounce; the children cheer yum yum yum."""
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.32, 0.64, 0.25))
+    gz = land.z(0, 1.4)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(1, 0.95, 0.9), strength=0.2)
+    kit.tree("fr_tree", (-2.8, 4.6, land.z(-2.8, 4.6) - 0.1), size=1.6, rnd=ctx.rnd)
+    kit.tree("fr_tree2", (4.2, 6.4, land.z(4.2, 6.4) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.house("fr_home", (2.6, 7.4, land.z(2.6, 7.4) - 0.1), wall=(1.0, 0.92, 0.8), roof=(0.85, 0.35, 0.3), size=1.3,
+              rot_z=math.radians(-15))
+    kit.flowers(land, ctx, n=40, area_xy=(-4.5, 4.5, -0.6, 4.2), avoid=((0, 1.6, 2.0),))
+    blanket = kit.box("fr_blanket", (0, 1.6, land.z(0, 1.6) + 0.01), (3.6, 2.4, 0.02),
+                      kit.striped("fr_check", (1.0, 0.35, 0.35), (1, 1, 1), count=8.0))
+    blanket.rotation_euler = (0, 0, math.radians(4))
+    basket = kit.empty("fr_basket", (1.3, 2.4, land.z(1.3, 2.4) + 0.02))
+    wick = kit.mat("fr_wicker", (0.8, 0.55, 0.3), 0.8)
+    kit.box("fr_bask_b", (0, 0, 0.22), (0.7, 0.45, 0.42), wick, parent=basket, bevel=0.06)
+    kit.torus("fr_bask_h", (0, 0, 0.45), 0.3, 0.035, wick, parent=basket, rot=(math.radians(90), 0, 0))
+    girl = Child("fr_girl", (-0.75, 2.2, land.z(-0.75, 2.2) + 0.02), ctx, M, outfit=(0.95, 0.5, 0.7), dots=(1, 1, 1), hair="buns",
+                 dress=True, pose="sit", rot_z=math.radians(12), blink_off=0.4)
+    boy = Child("fr_boy", (0.45, 2.3, land.z(0.45, 2.3) + 0.02), ctx, M, outfit=(0.3, 0.7, 0.55), dots=(1, 0.9, 0.3), hair="short",
+                hair_col=(0.2, 0.12, 0.06), pose="sit", rot_z=math.radians(-12), blink_off=1.3)
+    L = [ctx.line(i) for i in range(12)]
+    S = ctx.spans
+
+    # the apple
+    apple = kit.empty("fr_apple", (0, 0, 0))
+    ab = kit.sphere("fr_apple_b", (0, 0, 0.5), (0.55, 0.52, 0.5), kit.mat("fr_apple", (0.9, 0.12, 0.12), 0.25, coat=0.9),
+                    parent=apple, seg=40, rings=20)
+    kit.cylinder("fr_apple_stem", (0, 0, 1.05), 0.03, 0.18, kit.mat("fr_stem", (0.4, 0.25, 0.1), 0.6), parent=apple, seg=8)
+    kit.sphere("fr_apple_leaf", (0.12, 0, 1.08), (0.14, 0.04, 0.07), kit.mat("fr_leaf", (0.25, 0.65, 0.2), 0.5), parent=apple,
+               seg=12, rings=6, rot=(0, math.radians(-25), 0))
+    af = kit.Face(ab, kit.sphere_front(1.0), M, 0.3, 0.12, (0.13, 0.18), -0.28, 0.26, cheek=(0.5, -0.12), cheek_size=0.13,
+                  smile=0.08, line=0.035, name="fr_apple_f")
+    # the banana: a curved row of spheres, face on the middle one
+    banana = kit.empty("fr_banana", (0, 0, 0))
+    yel = kit.mat("fr_banana", (1.0, 0.85, 0.2), 0.4, coat=0.4)
+    mid = None
+    for i in range(11):
+        u = (i - 5) / 5
+        r = 0.24 * (1 - 0.55 * u * u) + (0.06 if i == 5 else 0.0)
+        sp = kit.sphere(f"fr_ban{i}", (0.75 * u, 0, 0.5 + 0.38 * u * u), r, yel, parent=banana, seg=20, rings=10)
+        if i == 5:
+            mid = sp
+    for sx in (-1, 1):
+        kit.sphere(f"fr_ban_tip{sx}", (0.76 * sx, 0, 0.9), 0.05, kit.mat("fr_tip", (0.35, 0.25, 0.1), 0.6), parent=banana, seg=8,
+                   rings=4)
+    bf = kit.Face(mid, kit.sphere_front(1.0), M, 0.33, 0.12, (0.17, 0.24), -0.34, 0.3, cheek=(0.62, -0.15), cheek_size=0.16,
+                  smile=0.1, line=0.05, name="fr_ban_f")
+    # the grapes: a bunch of purple balls, face on the biggest
+    grapes = kit.empty("fr_grapes", (0, 0, 0))
+    pur = kit.mat("fr_grape", (0.5, 0.2, 0.65), 0.25, coat=0.9)
+    big = None
+    rows = [(3, 0.95), (4, 0.7), (3, 0.45), (2, 0.22)]
+    for ri, (n, z) in enumerate(rows):
+        for j in range(n):
+            x = (j - (n - 1) / 2) * 0.27
+            g = kit.sphere(f"fr_gr{ri}{j}", (x, -0.02 * (ri % 2), z + 0.1), 0.16, pur, parent=grapes, seg=16, rings=8)
+    big = kit.sphere("fr_gr_face", (0, -0.16, 0.66), 0.27, pur, parent=grapes, seg=24, rings=12)
+    kit.cylinder("fr_gr_stem", (0, 0, 1.2), 0.03, 0.2, kit.mat("fr_stem", (0.4, 0.25, 0.1), 0.6), parent=grapes, seg=8)
+    kit.sphere("fr_gr_leaf", (0.15, 0, 1.25), (0.16, 0.04, 0.09), kit.mat("fr_leaf", (0.25, 0.65, 0.2), 0.5), parent=grapes,
+               seg=12, rings=6)
+    gf = kit.Face(big, kit.sphere_front(1.0), M, 0.33, 0.12, (0.17, 0.24), -0.34, 0.3, cheek=(0.62, -0.15), cheek_size=0.16,
+                  smile=0.1, line=0.05, name="fr_gr_f")
+
+    fruits = [(apple, af, 0, (-1.45, 1.1)), (banana, bf, 4, (1.5, 1.1)), (grapes, gf, 8, (0.0, 0.95))]
+    centre = V(0.0, 0.95, 0)
+    words = [("APPLE", (0.95, 0.2, 0.2)), ("BANANA", (1.0, 0.75, 0.1)), ("GRAPES", (0.55, 0.25, 0.75))]
+    labels = [_letter(f"fr_lbl{k}", w, (0, 0.6, gz + 2.35), 0.5, kit.mat(f"fr_lbl{k}", c, 0.4, emit=c, strength=0.6))
+              for k, (w, c) in enumerate(words)]
+    yums = []
+    for k in (3, 7, 11):
+        yums += [st for st, du in S if ctx.line(k) + 0.9 <= st < (ctx.line(k + 1) if k + 1 < 12 else ctx.dur)]
+    for ch in (girl, boy):
+        ch.wave_win = [(L[k] - 0.1, L[k] + 3.6, 0) for k in (3, 7, 11)] + [(L[k] - 0.1, L[k] + 3.6, 1) for k in (3, 7, 11)]
+
+    @ctx.on
+    def _fruit(f, t):
+        for k, (root, face, li, side) in enumerate(fruits):
+            t_in = L[li] - 0.5
+            t_side = L[li + 4] - 0.6 if li + 4 < 12 else 1e9
+            pop = smooth((t - t_in) / 0.5)
+            go = smooth((t - t_side) / 0.8)
+            pos = centre.lerp(V(side[0], side[1], 0), go)
+            bounce = 0.12 * abs(math.sin(math.pi * t / ctx.beat + k))
+            chomp = max([window(t, st - 0.02, st + 0.25, 0.1) for st in yums] + [0.0])
+            key(root, f, location=V(pos.x, pos.y, land.z(pos.x, pos.y) + 0.02 + bounce * pop))
+            sq = 1 + 0.12 * chomp
+            sc = max(pop * (1.25 - 0.35 * go), 0.001)
+            key(root, f, scale=(sc * sq, sc * sq, sc / sq))
+            key(root, f, rotation_euler=(0, 0.12 * math.sin(t * 2.2 + k), math.radians(10 * math.sin(t * 1.3 + k))))
+            singing = 1.0 if (L[li] <= t < (L[li + 4] if li + 4 < 12 else ctx.dur)) else 0.3
+            face.animate(f, t, ctx.sing(t) * singing, 0.3 + k)
+            lab = labels[k]
+            g = window(t, L[li] - 0.2, (L[li + 3] if li + 3 < 12 else ctx.dur) - 0.2, 0.3)
+            key(lab, f, scale=(max(g * (1 + 0.06 * math.sin(t * 5)), 0.001),) * 3)
+
+    c0 = V(0, 0.95, gz + 0.8)
+    kids = V(-0.15, 2.25, gz + 0.8)
+    return {
+        "intro": [(24, (0.3, -4.8, gz + 2.4), (0, 2.6, gz + 0.9), (0.1, -4.2, gz + 2.2), (0, 2.2, gz + 0.8))],
+        "apple": [
+            (26, c0 + V(0.4, -3.8, 0.9), c0 + V(0, 0.8, 0.3), c0 + V(0.2, -3.4, 0.8), c0 + V(0, 0.8, 0.3)),
+            (26, c0 + V(-0.6, -3.6, 0.8), c0 + V(0, 0.8, 0.3), c0 + V(-0.3, -3.3, 0.7), c0 + V(0, 0.8, 0.3)),
+        ],
+        "apple-close": [(30, c0 + V(0.3, -2.8, 0.4), c0, c0 + V(0.1, -2.5, 0.35), c0)],
+        "banana": [
+            (26, c0 + V(-0.4, -3.8, 0.9), c0 + V(0, 0.8, 0.3), c0 + V(-0.2, -3.4, 0.8), c0 + V(0, 0.8, 0.3)),
+            (26, c0 + V(0.6, -3.6, 0.8), c0 + V(0, 0.8, 0.3), c0 + V(0.3, -3.3, 0.7), c0 + V(0, 0.8, 0.3)),
+        ],
+        "banana-close": [(30, c0 + V(-0.3, -2.8, 0.4), c0, c0 + V(-0.1, -2.5, 0.35), c0)],
+        "grapes": [
+            (26, c0 + V(0.3, -3.8, 0.9), c0 + V(0, 0.8, 0.3), c0 + V(0.1, -3.4, 0.8), c0 + V(0, 0.8, 0.3)),
+            (26, c0 + V(-0.5, -3.6, 0.8), c0 + V(0, 0.8, 0.3), c0 + V(-0.2, -3.3, 0.7), c0 + V(0, 0.8, 0.3)),
+        ],
+        "grapes-close": [(30, c0 + V(0.2, -2.8, 0.45), c0, c0 + V(0.0, -2.5, 0.4), c0)],
+        "yum": [
+            (24, kids + V(0.3, -4.6, 1.0), kids + V(0.1, -0.4, 0.1), kids + V(0.1, -4.2, 0.9), kids + V(0.1, -0.4, 0.1)),
+            (24, kids + V(-0.4, -4.6, 1.0), kids + V(0.1, -0.4, 0.1), kids + V(-0.2, -4.2, 0.9), kids + V(0.1, -0.4, 0.1)),
+            (24, kids + V(0.2, -4.8, 1.2), kids + V(0.1, -0.5, 0.2), kids + V(0.1, -5.6, 1.5), kids + V(0.1, -0.2, 0.3)),
+        ],
+        "end": [(24, kids + V(0.1, -5.6, 1.5), kids + V(0.1, -0.2, 0.3), kids + V(0.1, -6.4, 1.8), kids + V(0.1, 0.3, 0.4))],
+    }
+
+
 SETS = {
+    "fruits-song": (fruits_song, None),
     "days-of-the-week": (days_train, None),
     "body-parts-song": (body_parts, None),
     "vehicles-song": (vehicles_song, None),

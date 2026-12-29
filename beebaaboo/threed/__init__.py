@@ -26,4 +26,5 @@ RHYMES_3D = (
     "vehicles-song",
     "body-parts-song",
     "days-of-the-week",
+    "fruits-song",
 )

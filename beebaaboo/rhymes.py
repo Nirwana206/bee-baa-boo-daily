@@ -691,6 +691,42 @@ RHYMES.append(
 )
 
 
+# Fruits: our words on the Mary Had a Little Lamb tune; big smiling fruits join a picnic.
+RHYMES.append(
+    {
+        "id": "fruits-song",
+        "title": "Yummy Fruits Song",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl and boy at a picnic with a big smiling red apple, a yellow banana and a bunch of purple grapes",
+        "scenes": {
+            "apple": "a big shiny red apple with a smiling face at a sunny picnic",
+            "apple-close": "the smiling red apple bouncing on the picnic blanket",
+            "banana": "a long yellow banana with a smiling face joining the picnic",
+            "banana-close": "the smiling banana wiggling on the picnic blanket",
+            "grapes": "a bunch of purple grapes with a smiling face joining the picnic",
+            "grapes-close": "the smiling grapes bouncing on the picnic blanket",
+            "yum": "the children cheering yum yum yum at the picnic with the fruits",
+        },
+        "lines": [
+            L("apple", 4, "Ap-|ˈæ|E4|1 ples|pəlz|D4|1 are|ɑːɹ|C4|1 so|sˈoʊ|D4|1 red|ɹˈɛd|E4|1 and|ænd|E4|1 round,|ɹˈaʊnd|E4|2"),
+            L("apple-close", 3, "red|ɹˈɛd|D4|1 and|ænd|D4|1 round,|ɹˈaʊnd|D4|2 red|ɹˈɛd|E4|1 and|ænd|G4|1 round,|ɹˈaʊnd|G4|2"),
+            L("apple", 4, "Ap-|ˈæ|E4|1 ples|pəlz|D4|1 are|ɑːɹ|C4|1 so|sˈoʊ|D4|1 red|ɹˈɛd|E4|1 and|ænd|E4|1 round,|ɹˈaʊnd|E4|1 so|soʊ|E4|1"),
+            L("yum", 3, "crunch-|kɹˈʌn|D4|1 y,|tʃi|D4|1 yum|jˈʌm|E4|1 yum|jˈʌm|D4|1 yum!|jˈʌm|C4|4"),
+            L("banana", 4, "Yel-|jˈɛ|E4|1 low,|loʊ|D4|1 long|lˈɔːŋ|C4|1 ba-|bə|D4|1 nan-|nˈæ|E4|1 as|nəz|E4|1 too,|tˈuː|E4|2"),
+            L("banana-close", 3, "peel|pˈiːl|D4|1 and|ænd|D4|1 eat,|ˈiːt|D4|2 peel|pˈiːl|E4|1 and|ænd|G4|1 eat,|ˈiːt|G4|2"),
+            L("banana", 4, "Yel-|jˈɛ|E4|1 low,|loʊ|D4|1 long|lˈɔːŋ|C4|1 ba-|bə|D4|1 nan-|nˈæ|E4|1 as|nəz|E4|1 too,|tˈuː|E4|1 so|soʊ|E4|1"),
+            L("yum", 3, "yum-|jˈʌ|D4|1 my,|mi|D4|1 yum|jˈʌm|E4|1 yum|jˈʌm|D4|1 yum!|jˈʌm|C4|4"),
+            L("grapes", 4, "Grapes|ɡɹˈeɪps|E4|1 are|ɑːɹ|D4|1 pur-|pˈɜː|C4|1 ple,|pəl|D4|1 small|smˈɔːl|E4|1 and|ænd|E4|1 sweet,|swˈiːt|E4|2"),
+            L("grapes-close", 3, "small|smˈɔːl|D4|1 and|ænd|D4|1 sweet,|swˈiːt|D4|2 small|smˈɔːl|E4|1 and|ænd|G4|1 sweet,|swˈiːt|G4|2"),
+            L("grapes", 4, "Grapes|ɡɹˈeɪps|E4|1 are|ɑːɹ|D4|1 pur-|pˈɜː|C4|1 ple,|pəl|D4|1 small|smˈɔːl|E4|1 and|ænd|E4|1 sweet,|swˈiːt|E4|1 so|soʊ|E4|1"),
+            L("yum", 3, "jui-|dʒˈuː|D4|1 cy,|si|D4|1 yum|jˈʌm|E4|1 yum|jˈʌm|D4|1 yum!|jˈʌm|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
