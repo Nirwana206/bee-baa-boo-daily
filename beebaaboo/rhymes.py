@@ -662,6 +662,35 @@ RHYMES.append(
 )
 
 
+# Days of the week: our words on the This Old Man tune, a train with a carriage for each day.
+RHYMES.append(
+    {
+        "id": "days-of-the-week",
+        "title": "Days of the Week Train Song",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a smiling toy train with seven colourful carriages, one for each day of the week, and a little girl driving it",
+        "scenes": {
+            "week": "a smiling toy train with a little girl in the cab, puffing steam",
+            "sing": "the toy train and its seven colourful carriages at a sunny station",
+            "days": "each carriage bouncing as its day is sung, Sunday to Thursday",
+            "hooray": "Friday and Saturday carriages bouncing, the girl cheering",
+        },
+        "lines": [
+            L("week", 3, "Here's|hˈɪɹz|G4|1 the|ðə|E4|1 week,|wˈiːk|G4|2 sev-|sˈɛ|G4|1 en|vən|E4|1 days,|dˈeɪz|G4|2"),
+            L("sing", 4, "Let|lˈɛt|A4|1 us|ʌs|G4|1 sing|sˈɪŋ|F4|1 them|ðɛm|E4|1 all|ˈɔːl|D4|1 to-|tə|E4|1 day,|dˈeɪ|F4|2"),
+            L("days", 7, "Sun-|sˈʌn|E4|0.5 day,|deɪ|F4|0.5 Mon-|mˈʌn|G4|1 day,|deɪ|C4|1 Tues-|tˈuːz|C4|0.5 day,|deɪ|C4|0.5 Wednes-|wˈɛnz|C4|1 day,|deɪ|C4|0.5 then|ðɛn|D4|0.5 comes|kʌmz|E4|0.5 Thurs-|θˈɜːz|F4|0.5 day,|deɪ|G4|1"),
+            L("hooray", 3, "Fri-|fɹˈaɪ|G4|1 day,|deɪ|D4|1 Sat-|sˈæ|D4|1 ur-|ɾɚ|F4|1 day,|deɪ|E4|1 hoo-|hʊ|D4|1 ray!|ɹˈeɪ|C4|2"),
+            L("week", 3, "Sing|sˈɪŋ|G4|1 a-|ɐ|E4|1 long,|lˈɔːŋ|G4|2 one|wˈʌn|G4|1 more|mˈɔːɹ|E4|1 time,|tˈaɪm|G4|2"),
+            L("sing", 4, "All|ˈɔːl|A4|1 the|ðə|G4|1 sev-|sˈɛ|F4|1 en|vən|E4|1 days|dˈeɪz|D4|1 in|ɪn|E4|1 line,|lˈaɪn|F4|2"),
+            L("days", 7, "Sun-|sˈʌn|E4|0.5 day,|deɪ|F4|0.5 Mon-|mˈʌn|G4|1 day,|deɪ|C4|1 Tues-|tˈuːz|C4|0.5 day,|deɪ|C4|0.5 Wednes-|wˈɛnz|C4|1 day,|deɪ|C4|0.5 then|ðɛn|D4|0.5 comes|kʌmz|E4|0.5 Thurs-|θˈɜːz|F4|0.5 day,|deɪ|G4|1"),
+            L("hooray", 3, "Fri-|fɹˈaɪ|G4|1 day,|deɪ|D4|1 Sat-|sˈæ|D4|1 ur-|ɾɚ|F4|1 day,|deɪ|E4|1 hoo-|hʊ|D4|1 ray!|ɹˈeɪ|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

@@ -1940,7 +1940,138 @@ def body_parts(ctx, M, variant=None):
     }
 
 
+def days_train(ctx, M, variant=None):
+    """A toy train with a carriage for each day; each carriage bounces as its day is sung."""
+    from ..rhymes import by_id, parse
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -79.5), radius=80, grass=(0.3, 0.62, 0.25))
+    ty = 2.0
+    kit.clouds(ctx, ((-6, 22, 9, 1.5), (0, 24, 10.5, 1.6), (6, 22, 9.5, 1.4)), color=(1, 1, 1), glow=(1, 0.95, 0.9), strength=0.2)
+    for i, (x, w, r) in enumerate(((-5.0, (1.0, 0.9, 0.75), (0.85, 0.3, 0.3)), (1.5, (0.92, 0.95, 1.0), (0.3, 0.5, 0.85)),
+                                   (7.5, (1.0, 0.95, 0.7), (0.4, 0.7, 0.35)))):
+        kit.house(f"dt_home{i}", (x, 6.8, land.z(x, 6.8) - 0.1), wall=w, roof=r, size=1.3)
+    for i, x in enumerate((-8.5, -1.8, 4.5, 10.5)):
+        kit.tree(f"dt_tree{i}", (x, 5.2, land.z(x, 5.2) - 0.1), size=1.1, rnd=ctx.rnd)
+    kit.flowers(land, ctx, n=50, area_xy=(-9, 10, -0.6, 0.9))
+    rail = kit.mat("dt_rail", (0.55, 0.55, 0.6), 0.3, metal=0.7)
+    wood = kit.mat("dt_sleeper", (0.5, 0.32, 0.18), 0.8)
+    for sy in (-0.42, 0.42):
+        kit.box(f"dt_rail{sy}", (0.5, ty + sy, land.z(0.5, ty) + 0.06), (22, 0.08, 0.08), rail)
+    for k in range(-21, 23):
+        x = k * 0.5
+        kit.box(f"dt_sl{k}", (x, ty, land.z(x, ty) + 0.02), (0.18, 1.2, 0.05), wood)
+    tyre, hub = kit.mat("dt_wheel", (0.15, 0.15, 0.18), 0.5), kit.mat("dt_hub", (0.95, 0.85, 0.2), 0.3, metal=0.4)
+    wheels = []
+
+    def wheel(name, loc, r, parent):
+        j = kit.empty(name, loc, parent=parent)
+        kit.cylinder(f"{name}_t", (0, 0, 0), r, 0.12, tyre, parent=j, seg=20, rot=(math.radians(90), 0, 0))
+        kit.cylinder(f"{name}_h", (0, -0.07 if loc[1] < 0 else 0.07, 0), r * 0.5, 0.03, hub, parent=j, seg=12,
+                     rot=(math.radians(90), 0, 0))
+        wheels.append((j, r))
+
+    # the engine, facing -x, with a face on its smokebox
+    ex = -6.7
+    eng = kit.empty("dt_engine", (ex, ty, land.z(ex, ty) + 0.12))
+    ebody = kit.empty("dt_ebody", (0, 0, 0), parent=eng)
+    red, blk = kit.mat("dt_red", (0.9, 0.15, 0.15), 0.35, coat=0.8), kit.mat("dt_black", (0.15, 0.15, 0.18), 0.4)
+    kit.box("dt_base", (0, 0, 0.42), (2.5, 1.0, 0.22), blk, parent=ebody, bevel=0.04)
+    kit.cylinder("dt_boiler", (-0.35, 0, 0.95), 0.45, 1.6, kit.mat("dt_green", (0.15, 0.6, 0.35), 0.35, coat=0.7), parent=ebody,
+                 seg=32, rot=(0, math.radians(90), 0))
+    kit.cylinder("dt_chimney", (-0.75, 0, 1.55), 0.15, 0.55, blk, parent=ebody, seg=16, r2=0.22)
+    kit.box("dt_cab", (0.8, 0, 1.12), (0.9, 1.0, 1.1), red, parent=ebody, bevel=0.05)
+    kit.box("dt_roof", (0.8, 0, 1.72), (1.1, 1.15, 0.1), blk, parent=ebody, bevel=0.03)
+    kit.box("dt_win", (0.8, -0.505, 1.35), (0.5, 0.02, 0.4), kit.mat("dt_glass", (0.7, 0.88, 1.0), 0.1, coat=1.0), parent=ebody)
+    snout = kit.empty("dt_snout", (-1.18, 0, 0.95), parent=ebody, rot=(0, 0, math.radians(-90)))
+    sb = kit.sphere("dt_smokebox", (0, 0, 0), (0.46, 0.18, 0.46), kit.mat("dt_face", (0.85, 0.85, 0.88), 0.3, metal=0.3),
+                    parent=snout, seg=32, rings=16)
+    eface = kit.Face(snout, lambda x, z: -0.18 * math.sqrt(max(0.0, 1 - (x / 0.46) ** 2 - (z / 0.46) ** 2)) - 0.005, M, 0.15, 0.1,
+                     (0.07, 0.1), -0.13, 0.13, cheek=(0.28, -0.08), cheek_size=0.06, smile=0.04, line=0.02, name="dt_ef")
+    for sx in (-0.75, 0.0, 0.75):
+        for sy in (-0.5, 0.5):
+            wheel(f"dt_ew{sx}{sy}", (sx, sy, 0.3), 0.3, eng)
+    girl = Child("dt_girl", (0, 0, 0), ctx, M, outfit=(1.0, 0.75, 0.2), dots=(1, 1, 1), hair="buns", pose="sit", scale=0.55,
+                 rot_z=math.radians(-35), blink_off=0.5)
+    girl.root.parent = eng
+    girl.base = V(-0.25, -0.05, 1.3)
+    smoke_m = kit.mat("dt_smoke", (1, 1, 1), 0.9, emit=(0.95, 0.95, 1.0), strength=0.3)
+    puffs = [kit.sphere(f"dt_puff{i}", (0, 0, 0), 0.25, smoke_m, seg=16, rings=8) for i in range(5)]
+    # the carriages, Sunday to Saturday from left to right
+    days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
+    cols = [(1.0, 0.35, 0.35), (1.0, 0.6, 0.2), (1.0, 0.85, 0.25), (0.4, 0.8, 0.4), (0.3, 0.65, 1.0), (0.55, 0.45, 0.95), (1.0, 0.5, 0.75)]
+    cars, labels, xs = [], [], []
+    ink = kit.mat("dt_ink", (1, 1, 1), 0.4, emit=(1, 1, 1), strength=0.6)
+    for k, (dname, c) in enumerate(zip(days, cols)):
+        x = -4.55 + 1.95 * k
+        xs.append(x)
+        root = kit.empty(f"dt_car{k}", (x, ty, land.z(x, ty) + 0.12))
+        body = kit.empty(f"dt_carb{k}", (0, 0, 0), parent=root)
+        cm = kit.mat(f"dt_car{k}", c, 0.35, coat=0.7)
+        kit.box(f"dt_carbase{k}", (0, 0, 0.42), (1.75, 0.95, 0.2), blk, parent=body, bevel=0.04)
+        kit.box(f"dt_carbox{k}", (0, 0, 0.82), (1.65, 0.95, 0.62), cm, parent=body, bevel=0.08)
+        lab = _letter(f"dt_lab{k}", dname, (0, -0.49, 0.82), 0.24 if len(dname) < 9 else 0.2, ink, parent=body)
+        kit.sphere(f"dt_cargo{k}", (0, 0, 1.3), 0.3, kit.mat(f"dt_cargo{k}", tuple(min(1, v * 0.8 + 0.2) for v in c[::-1]), 0.3,
+                                                            coat=0.6), parent=body, seg=20, rings=10)
+        kit.box(f"dt_link{k}", (-0.95, 0, 0.42), (0.3, 0.12, 0.08), blk, parent=body)
+        for sx in (-0.55, 0.55):
+            for sy in (-0.5, 0.5):
+                wheel(f"dt_cw{k}{sx}{sy}", (sx, sy, 0.27), 0.26, root)
+        cars.append((root, body))
+        labels.append(lab)
+    notes, _ = parse(by_id("days-of-the-week"))
+    hits = {k: [] for k in range(7)}
+    stems = ["sun", "mon", "tues", "wednes", "thurs", "fri", "sat"]
+    for n, (st, du) in zip([n for n in notes if n["pitch"] != "R"], ctx.spans):
+        w = n["text"].strip(",.!?-").lower()
+        if w in stems:
+            hits[stems.index(w)].append(st)
+    L = [ctx.line(i) for i in range(8)]
+    cheer = [(L[3] + 1.4, L[4] - 0.1), (L[7] + 1.4, ctx.dur)]
+    girl.wave_win = [(L[0] - 0.3, L[1], 1), (L[4] - 0.3, L[5], 1)] + [(a, b, 0) for a, b in cheer] + [(a, b, 1) for a, b in cheer]
+
+    @ctx.on
+    def _train(f, t):
+        roll = t * 1.2
+        for j, r in wheels:
+            key(j, f, rotation_euler=(0, roll / r, 0))
+        key(ebody, f, location=(0, 0, 0.03 * abs(math.sin(t * math.pi / ctx.beat))))
+        eface.animate(f, t, 0.5 * ctx.sing(t), 0.3)
+        for i, p in enumerate(puffs):
+            ph = ((t * 0.6) + i / 5) % 1
+            key(p, f, location=(ex - 0.75 - 0.8 * ph, ty + 0.1 * math.sin(i * 2.3), land.z(ex, ty) + 1.95 + 1.6 * ph))
+            key(p, f, scale=(max(0.25 * (0.5 + 1.5 * ph) * (1 - ph) * 1.6, 0.001),) * 3)
+        for k, (root, body) in enumerate(cars):
+            b = max([window(t, st - 0.05, st + 0.45, 0.15) for st in hits[k]] + [0.0])
+            key(body, f, location=(0, 0, 0.35 * b + 0.02 * abs(math.sin(t * math.pi / ctx.beat + k))))
+            key(body, f, rotation_euler=(0, 0.08 * b * math.sin(t * 12), 0))
+            key(labels[k], f, scale=(1 + 0.35 * b,) * 3)
+
+    gz = land.z(0, ty)
+
+    def at(x, dx=0.0, dist=4.6, up=1.2, tz=0.7):
+        return (x + dx, ty - dist, gz + up), (x, ty, gz + tz)
+
+    def glide(x0, x1, dist=4.6, lens=26):
+        e0, t0 = at(x0, dist=dist)
+        e1, t1 = at(x1, dist=dist)
+        return (lens, e0, t0, e1, t1)
+
+    eng_eye = (ex - 3.4, ty - 3.4, gz + 1.5)
+    return {
+        "intro": [(24, (ex - 2.6, ty - 5.4, gz + 2.0), (ex + 1.2, ty, gz + 0.9), eng_eye, (ex + 0.2, ty, gz + 0.9))],
+        "week": [
+            (26, eng_eye, (ex + 0.1, ty, gz + 1.0), (ex - 2.8, ty - 3.0, gz + 1.4), (ex - 0.1, ty, gz + 1.1)),
+            (26, (ex - 3.6, ty - 2.6, gz + 1.4), (ex + 0.2, ty, gz + 1.0), (ex - 3.0, ty - 2.4, gz + 1.4), (ex, ty, gz + 1.1)),
+        ],
+        "sing": [(24, (ex + 2.0, ty - 6.0, gz + 2.0), (ex + 3.6, ty, gz + 0.8), (xs[0], ty - 6.4, gz + 2.0), (xs[1], ty, gz + 0.8))],
+        "days": [glide(xs[0] - 0.4, xs[4] + 0.2), glide(xs[0] - 0.2, xs[4] + 0.4, dist=4.9, lens=28)],
+        "hooray": [(26, (xs[5], ty - 4.6, gz + 1.2), (xs[5], ty, gz + 0.7), (xs[6] - 0.6, ty - 6.2, gz + 1.8), (xs[6] - 0.6, ty, gz + 0.8))],
+        "end": [(24, (xs[6] - 1.0, ty - 6.2, gz + 1.8), (xs[6] - 1.0, ty, gz + 0.8), (xs[3], ty - 9.0, gz + 2.6), (xs[3], ty, gz + 0.9))],
+    }
+
+
 SETS = {
+    "days-of-the-week": (days_train, None),
     "body-parts-song": (body_parts, None),
     "vehicles-song": (vehicles_song, None),
     "weather-song": (weather_song, None),

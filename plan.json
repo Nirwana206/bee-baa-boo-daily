@@ -1,22 +1,25 @@
 {
- "2026-12-24": [
-  "baa-baa",
-  "mary-lamb",
-  "row-boat",
-  "hot-cross-buns",
-  "london-bridge",
-  "old-macdonald-cow",
-  "old-macdonald-pig",
-  "old-macdonald-duck",
-  "old-macdonald-horse"
- ],
- "2026-12-25": [
-  "itsy-bitsy-spider",
-  "are-you-sleeping"
- ],
- "2026-12-26": [
-  "itsy-bitsy-spider",
-  "are-you-sleeping",
-  "rain-rain-go-away"
- ]
+  "2026-12-24": [
+    "baa-baa",
+    "mary-lamb",
+    "row-boat",
+    "hot-cross-buns",
+    "london-bridge",
+    "old-macdonald-cow",
+    "old-macdonald-pig",
+    "old-macdonald-duck",
+    "old-macdonald-horse"
+  ],
+  "2026-12-25": [
+    "itsy-bitsy-spider",
+    "are-you-sleeping"
+  ],
+  "2026-12-26": [
+    "itsy-bitsy-spider",
+    "are-you-sleeping",
+    "rain-rain-go-away"
+  ],
+  "2026-12-30": [
+    "days-of-the-week"
+  ]
 }
