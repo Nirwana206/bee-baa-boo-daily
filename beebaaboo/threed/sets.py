@@ -1394,7 +1394,127 @@ def this_old_man(ctx, M, variant=None):
     }
 
 
+def farmer_dell(ctx, M, variant=None):
+    """The farmer, then his wife, then their little girl join in; everyone dances round on each hi-ho line."""
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.32, 0.62, 0.24))
+    gz = land.z(0, 1.5)
+    kit.clouds(ctx, ((-5, 21, 9.5, 1.5), (4.5, 22, 10.5, 1.7)), color=(1, 1, 1), glow=(1, 0.92, 0.85), strength=0.2)
+    kit.barn("dell_barn", (-3.6, 7.2, land.z(-3.6, 7.2) - 0.1), size=1.3, rot_z=math.radians(18))
+    kit.house("dell_home", (3.6, 6.4, land.z(3.6, 6.4) - 0.1), wall=(1.0, 0.92, 0.78), roof=(0.3, 0.55, 0.85), size=1.4,
+              rot_z=math.radians(-22))
+    kit.tree("dell_tree1", (-5.6, 4.6, land.z(-5.6, 4.6) - 0.1), size=1.5, rnd=ctx.rnd)
+    kit.tree("dell_tree2", (6.0, 8.6, land.z(6.0, 8.6) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.fence("dell_fence", (-5.2, 5.2), (-1.2, 5.6), 7, land)
+    kit.flowers(land, ctx, n=44, area_xy=(-4.5, 4.5, -0.8, 4.6), avoid=((0, 1.8, 2.0), (2.6, 4.4, 0.9), (-2.6, 4.6, 0.9)))
+    S = ctx.spans
+    L = [ctx.line(i) for i in range(12)]
+    ring_c = V(0, 1.8, 0)
+    dances = [(L[2] - 0.1, L[3] - 0.05), (L[6] - 0.1, L[7] - 0.05), (L[10] - 0.1, L[11] - 0.05)]
+    farmer = Adult("dell_farmer", (0, 1.4, gz), ctx, M, outfit=(0.25, 0.45, 0.85), hat="straw", hair="short",
+                   hair_col=(0.45, 0.26, 0.12), blink_off=0.3)
+    wife = Adult("dell_wife", (2.4, 4.3, gz), ctx, M, outfit=(0.95, 0.45, 0.6), hat="lady", hair="buns", dress=True,
+                 hair_col=(0.55, 0.3, 0.12), apron=(1, 1, 1), blink_off=0.9)
+    girl = Child("dell_girl", (-2.4, 4.5, gz), ctx, M, outfit=(1.0, 0.8, 0.25), dots=(1, 1, 1), hair="pigtails", dress=True,
+                 blink_off=1.6)
+    # where each one stands between dances, by stage: farmer alone, with his wife, then all three
+    rows = {
+        "farmer": [V(0, 1.4, 0), V(-0.7, 1.4, 0), V(-1.0, 1.4, 0)],
+        "wife": [V(2.4, 4.3, 0), V(0.7, 1.4, 0), V(1.0, 1.4, 0)],
+        "girl": [V(-2.4, 4.5, 0), V(-2.4, 4.5, 0), V(0, 1.25, 0)],
+    }
+    joins = {"wife": (L[4] - 0.4, L[4] + 2.2), "girl": (L[8] - 0.4, L[8] + 2.2)}
+    angles = {"farmer": math.pi * 1.5, "wife": math.pi * 1.5 + 2.1, "girl": math.pi * 1.5 - 2.1}
+
+    def stage(t):
+        return 0 if t < L[4] - 0.4 else (1 if t < L[8] - 0.4 else 2)
+
+    def mover(who, ch):
+        def _f(f, t):
+            st = stage(t)
+            pos = rows[who][st]
+            turn = 0.0
+            if who in joins:
+                a, b = joins[who]
+                prev = rows[who][max(st - 1, 0)]
+                if a <= t < b:
+                    p = smooth((t - a) / (b - a))
+                    pos = prev.lerp(rows[who][st], p)
+                    d = rows[who][st] - prev
+                    turn = math.atan2(d.x, -d.y) * window(t, a, b, 0.4)
+            members = ["farmer"] + (["wife"] if st >= 1 else []) + (["girl"] if st >= 2 else [])
+            hop = 0.0
+            for k, (a, b) in enumerate(dances):
+                if who in members and a - 0.3 <= t < b + 0.3:
+                    w = window(t, a, b, 0.45)
+                    ang = angles[who] + 2 * math.pi * smooth((t - a) / (b - a))
+                    ring = ring_c + V(1.15 * math.cos(ang), 1.15 * math.sin(ang), 0)
+                    pos = pos.lerp(ring, w)
+                    turn = 0.45 * math.sin(ang - math.pi * 1.5) * w
+                    hop = 0.18 * abs(math.sin(t * math.pi / ctx.beat)) * w
+            key(ch.root, f, location=V(pos.x, pos.y, land.z(pos.x, pos.y) + hop))
+            key(ch.root, f, rotation_euler=(0, 0, turn))
+        return _f
+
+    for who, ch in (("farmer", farmer), ("wife", wife), ("girl", girl)):
+        ch.extra = mover(who, ch)
+        ch.wave_win = [(a, b, 0) for a, b in dances] + [(a, b, 1) for a, b in dances]
+    farmer.wave_win += [(L[4] - 0.6, L[4] + 1.6, 1), (L[8] - 0.6, L[8] + 1.6, 0)]  # beckons them in
+    wife.wave_win += [(L[8] - 0.6, L[8] + 1.6, 1)]
+    hm = kit.mat("dell_heart", (1.0, 0.35, 0.5), 0.4, emit=(1.0, 0.3, 0.45), strength=0.8)
+    hearts = []
+    for i in range(3):
+        h = kit.empty(f"dell_heart{i}", (0, 0, 0))
+        for sx in (-1, 1):
+            kit.sphere(f"dell_heart{i}_{sx}", (0.1 * sx, 0, 0.06), 0.13, hm, parent=h, seg=16, rings=8)
+        kit.cylinder(f"dell_heart{i}_tip", (0, 0, -0.1), 0.2, 0.26, hm, parent=h, seg=16, r2=0.0, rot=(math.pi, 0, 0))
+        hearts.append(h)
+    notes = [kit.music_note(f"dell_note{i}", (0, 0, 0), c) for i, c in enumerate(((1, 0.5, 0.6), (0.5, 0.7, 1.0), (1, 0.85, 0.3), (0.6, 0.9, 0.5)))]
+    heart_win = [(L[5] - 0.2, L[6] - 0.2), (L[9] - 0.2, L[10] - 0.2)]
+
+    @ctx.on
+    def _props(f, t):
+        dancing = max([window(t, a, b, 0.4) for a, b in dances])
+        for i, n in enumerate(notes):
+            p = ((t * 0.55) + i / 4) % 1
+            ang = i * math.pi / 2 + t * 0.6
+            key(n, f, location=ring_c + V(2.0 * math.cos(ang), 2.0 * math.sin(ang) * 0.5, gz + 1.2 + 1.6 * p))
+            key(n, f, scale=(max(dancing * math.sin(math.pi * p), 0.001),) * 3)
+        hw = max([window(t, a, b, 0.4) for a, b in heart_win])
+        for i, h in enumerate(hearts):
+            p = ((t * 0.5) + i / 3) % 1
+            key(h, f, location=V(-0.3 + 0.6 * i - 0.3 + 0.15 * math.sin(t * 2 + i), 1.2, gz + 3.0 + 0.9 * p))
+            key(h, f, scale=(max(hw * math.sin(math.pi * p) * 1.1, 0.001),) * 3)
+
+    fh = V(0, 1.4, gz + 2.3)
+    pair = V(0, 1.4, gz + 1.9)
+    trio = V(0, 1.4, gz + 1.6)
+    ring = V(0, 1.8, gz + 1.5)
+    return {
+        "intro": [(24, (0.5, -5.4, gz + 2.6), (0, 4.0, gz + 1.6), (0.2, -4.8, gz + 2.4), (0, 3.6, gz + 1.6))],
+        "farmer": [
+            (26, fh + V(0.4, -4.2, 0.1), fh + V(0, 0, -0.1), fh + V(0.1, -3.7, 0.0), fh + V(0, 0, -0.1)),
+            (26, fh + V(-0.6, -4.0, 0.2), fh + V(0, 0, -0.1), fh + V(-0.3, -3.6, 0.1), fh + V(0, 0, -0.1)),
+        ],
+        "wife": [
+            (24, pair + V(1.2, -4.6, 0.4), pair + V(0.8, 0.8, 0), pair + V(0.6, -4.4, 0.3), pair + V(0.4, 0.4, 0)),
+            (24, pair + V(-0.4, -4.6, 0.3), pair, pair + V(0.2, -4.3, 0.2), pair),
+        ],
+        "child": [
+            (24, trio + V(-1.0, -5.0, 0.6), trio + V(-0.8, 1.2, 0), trio + V(-0.4, -4.8, 0.5), trio + V(-0.2, 0.4, 0)),
+            (24, trio + V(0.4, -5.0, 0.5), trio, trio + V(0.1, -4.6, 0.4), trio),
+        ],
+        "dance": [
+            (24, ring + V(0, -6.0, 1.7), ring + V(0, 0, 0.4), ring + V(0.9, -5.6, 1.6), ring + V(0, 0, 0.4)),
+            (24, ring + V(-1.0, -6.0, 1.6), ring + V(0, 0, 0.4), ring + V(0.2, -5.6, 1.6), ring + V(0, 0, 0.4)),
+            (24, ring + V(1.0, -6.2, 1.8), ring + V(0, 0, 0.4), ring + V(-0.6, -5.8, 1.7), ring + V(0, 0, 0.4)),
+        ],
+        "end": [(24, trio + V(0.3, -5.2, 0.8), trio + V(0, 1.0, 0), trio + V(0.1, -6.6, 1.4), trio + V(0, 2.2, 0.2))],
+    }
+
+
 SETS = {
+    "farmer-in-the-dell": (farmer_dell, None),
     "twinkle": (twinkle, None),
     "baa-baa": (baa_baa, None),
     "mary-lamb": (mary_lamb, None),

@@ -521,6 +521,38 @@ RHYMES.append(
 )
 
 
+RHYMES.append(
+    {
+        "id": "farmer-in-the-dell",
+        "title": "The Farmer in the Dell",
+        "key": "F",
+        "bpm": 124,
+        "window": 1.5,
+        "cast": "a jolly farmer, his wife and their little girl dancing in a ring in a green valley",
+        "scenes": {
+            "farmer": "a jolly farmer in a straw hat dancing in a green valley",
+            "wife": "the farmer and his wife holding hands and dancing",
+            "child": "the farmer, his wife and their little girl dancing together",
+            "dance": "everyone dancing round in a ring, hi-ho the derry-o",
+        },
+        "lines": [
+            L("farmer", 6, "The|ðə|C4|0.5 far-|fˈɑːɹ|F4|1 mer|mɚ|F4|0.5 in|ɪn|F4|1 the|ðə|F4|0.5 dell,|dˈɛl|F4|2.5"),
+            L("farmer", 6, "the|ðə|G4|0.5 far-|fˈɑːɹ|A4|1 mer|mɚ|A4|0.5 in|ɪn|A4|1 the|ðə|A4|0.5 dell,|dˈɛl|A4|2.5"),
+            L("dance", 3, "Hi-|hˈaɪ|C5|0.5 ho,|hˈoʊ|C5|1 the|ðə|D5|0.5 der-|dˈɛ|C5|1 ry-|ɹi|A4|0.5 o,|ˈoʊ|F4|2.5"),
+            L("farmer", 6, "the|ðə|G4|0.5 far-|fˈɑːɹ|A4|1 mer|mɚ|A4|0.5 in|ɪn|G4|1 the|ðə|G4|0.5 dell,|dˈɛl|F4|3"),
+            L("wife", 6, "The|ðə|C4|0.5 far-|fˈɑːɹ|F4|1 mer|mɚ|F4|0.5 takes|tˈeɪks|F4|1 a|ɐ|F4|0.5 wife,|wˈaɪf|F4|2.5"),
+            L("wife", 6, "the|ðə|G4|0.5 far-|fˈɑːɹ|A4|1 mer|mɚ|A4|0.5 takes|tˈeɪks|A4|1 a|ɐ|A4|0.5 wife,|wˈaɪf|A4|2.5"),
+            L("dance", 3, "Hi-|hˈaɪ|C5|0.5 ho,|hˈoʊ|C5|1 the|ðə|D5|0.5 der-|dˈɛ|C5|1 ry-|ɹi|A4|0.5 o,|ˈoʊ|F4|2.5"),
+            L("wife", 6, "the|ðə|G4|0.5 far-|fˈɑːɹ|A4|1 mer|mɚ|A4|0.5 takes|tˈeɪks|G4|1 a|ɐ|G4|0.5 wife,|wˈaɪf|F4|3"),
+            L("child", 5, "The|ðə|C4|0.5 wife|wˈaɪf|F4|1.5 takes|tˈeɪks|F4|1 a|ɐ|F4|0.5 child,|tʃˈaɪld|F4|2.5"),
+            L("child", 5, "the|ðə|G4|0.5 wife|wˈaɪf|A4|1.5 takes|tˈeɪks|A4|1 a|ɐ|A4|0.5 child,|tʃˈaɪld|A4|2.5"),
+            L("dance", 3, "Hi-|hˈaɪ|C5|0.5 ho,|hˈoʊ|C5|1 the|ðə|D5|0.5 der-|dˈɛ|C5|1 ry-|ɹi|A4|0.5 o,|ˈoʊ|F4|2.5"),
+            L("child", 5, "the|ðə|G4|0.5 wife|wˈaɪf|A4|1.5 takes|tˈeɪks|G4|1 a|ɐ|G4|0.5 child,|tʃˈaɪld|F4|3"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
