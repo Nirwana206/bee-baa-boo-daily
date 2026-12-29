@@ -1811,7 +1811,137 @@ def vehicles_song(ctx, M, variant=None):
     }
 
 
+def body_parts(ctx, M, variant=None):
+    """Two children do each action as it is sung, and the body part's name pops up above them."""
+    from ..rhymes import by_id, parse
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.62, 0.25))
+    gz = land.z(0, 1.3)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(1, 0.95, 0.9), strength=0.2)
+    kit.house("bp_home", (-3.2, 6.0, land.z(-3.2, 6.0) - 0.1), wall=(1.0, 0.92, 0.8), roof=(0.4, 0.6, 0.9), size=1.4,
+              rot_z=math.radians(15))
+    kit.tree("bp_tree1", (3.4, 5.4, land.z(3.4, 5.4) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("bp_tree2", (-5.4, 3.6, land.z(-5.4, 3.6) - 0.1), size=1.1, rnd=ctx.rnd)
+    kit.fence("bp_fence", (-5, 4.2), (5, 4.4), 14, land)
+    kit.flowers(land, ctx, n=40, area_xy=(-4, 4, -0.5, 3.8), avoid=((0, 1.3, 1.6),))
+    for i, (x, c) in enumerate(((-1.2, (1, 0.4, 0.4)), (1.3, (0.4, 0.7, 1.0)))):  # a couple of play balls
+        kit.sphere(f"bp_ball{i}", (x, 2.6, land.z(x, 2.6) + 0.22), 0.22, kit.mat(f"bp_ball{i}", c, 0.3, coat=0.7))
+    girl = Child("bp_girl", (-0.62, 1.3, land.z(-0.62, 1.3)), ctx, M, outfit=(1.0, 0.55, 0.3), dots=(1, 1, 1), hair="pigtails",
+                 dress=True, rot_z=math.radians(8), blink_off=0.4)
+    boy = Child("bp_boy", (0.62, 1.3, land.z(0.62, 1.3)), ctx, M, outfit=(0.35, 0.5, 1.0), dots=(1, 0.85, 0.3), hair="short",
+                hair_col=(0.22, 0.13, 0.07), rot_z=math.radians(-8), blink_off=1.1)
+    # which action each sung word sets off
+    acts = {"head": "head", "nose": "nose", "toes": "toes", "hands": "clap", "feet": "stamp", "knees": "knees", "arms": "wave",
+            "air": "wave", "hoo": "hooray"}
+    notes, _ = parse(by_id("body-parts-song"))
+    segs = []
+    for n, (st, du) in zip([n for n in notes if n["pitch"] != "R"], ctx.spans):
+        w = n["text"].strip(",.!?-").lower()
+        if w in acts and (not segs or segs[-1][1] != acts[w]):
+            segs.append((st - 0.12, acts[w]))
+    words = {"head": "HEAD", "nose": "NOSE", "toes": "TOES", "clap": "HANDS", "stamp": "FEET", "knees": "KNEES", "wave": "ARMS",
+             "hooray": "HOORAY!"}
+    cols = {"head": (1, 0.45, 0.3), "nose": (1, 0.35, 0.55), "toes": (0.5, 0.4, 1.0), "clap": (1, 0.65, 0.1), "stamp": (0.3, 0.7, 0.4),
+            "knees": (0.2, 0.6, 1.0), "wave": (0.9, 0.35, 0.9), "hooray": (1, 0.75, 0.1)}
+    labels = {k: _letter(f"bp_lbl_{k}", w, (0, 0.9, gz + 2.95), 0.62, kit.mat(f"bp_lbl_{k}", cols[k], 0.4, emit=cols[k], strength=0.45))
+              for k, w in words.items()}
+    fade = 0.22
+
+    def pose_at(t):
+        """(current action, its start, previous action) at time t."""
+        cur, start, prev = None, -10.0, None
+        for st, a in segs:
+            if st <= t:
+                prev, cur, start = cur, a, st
+        if cur and t > ctx.dur - 1.2:
+            cur = cur if cur == "hooray" else None
+        return cur, start, prev
+
+    def arms_for(a, t, sx):
+        beat = ctx.beat
+        if a == "head":
+            return -0.35, -sx * 2.6
+        if a == "nose":
+            return (-1.75, 0.6) if sx > 0 else (-0.3, 0.31)
+        if a == "toes":
+            return -0.95, -sx * 0.08
+        if a == "clap":
+            return -1.45, -sx * (0.03 + 0.32 * (0.5 + 0.5 * math.cos(2 * math.pi * t / beat)))
+        if a == "knees":
+            return -0.65, -sx * 0.05
+        if a == "wave":
+            return -0.2, -sx * (2.25 + 0.35 * math.sin(2 * math.pi * t / (2 * beat)))
+        if a == "hooray":
+            return -0.2, -sx * 2.7
+        return -0.3 + 0.35 * math.sin(math.pi * t / beat) * sx * (1 if a == "stamp" else 0), -sx * 0.31
+
+    lean_of = {"toes": 0.7, "knees": 0.4}
+
+    def mover(ch, phase):
+        def _f(f, t):
+            cur, start, prev = pose_at(t)
+            w = smooth((t - start) / fade)
+            for i, sh in enumerate(ch.arms):
+                sx = -1 if i == 0 else 1
+                a1 = arms_for(cur, t + phase, sx)
+                a0 = arms_for(prev, t + phase, sx)
+                key(sh, f, rotation_euler=(a0[0] + (a1[0] - a0[0]) * w, a0[1] + (a1[1] - a0[1]) * w, 0))
+            lean = lean_of.get(prev, 0.0) * (1 - w) + lean_of.get(cur, 0.0) * w
+            stamping = 1.0 if cur == "stamp" else 0.0
+            for hipj, sx in ch.legs:
+                key(hipj, f, rotation_euler=(0.5 * math.sin(math.pi * t / ctx.beat) * sx * stamping * w, 0, 0))
+            hop = 0.0
+            if cur == "stamp":
+                hop = 0.05 * abs(math.sin(math.pi * t / ctx.beat)) * w
+            elif cur == "hooray":
+                hop = 0.35 * abs(math.sin(math.pi * (t - start) / ctx.beat)) * w
+            elif cur == "wave":
+                hop = 0.08 * abs(math.sin(math.pi * t / ctx.beat)) * w
+            key(ch.root, f, location=ch.base + V(0, 0, hop))
+            key(ch.root, f, rotation_euler=(-lean, 0, ch.rot0))
+            key(ch.neck, f, rotation_euler=(0.12 * lean + ch.look_up, 0, 0))
+        return _f
+
+    girl.extra, boy.extra = mover(girl, 0.0), mover(boy, 0.05)
+
+    @ctx.on
+    def _labels(f, t):
+        cur, start, _ = pose_at(t)
+        for k, o in labels.items():
+            g = window(t, start, start + 10, 0.25) if k == cur else 0.0
+            nxt = [st for st, a in segs if st > start]
+            if k == cur and nxt:
+                g *= 1 - smooth((t - (nxt[0] - 0.2)) / 0.2)
+            pop = 1 + 0.15 * max(0.0, 1 - (t - start) / 0.3) if k == cur else 1
+            key(o, f, scale=(max(g * pop, 0.001),) * 3)
+
+    kids = V(0, 1.3, gz + 1.0)
+    return {
+        "intro": [(24, (0.3, -5.4, gz + 2.2), (0, 3.0, gz + 1.6), (0.1, -4.6, gz + 2.0), (0, 2.6, gz + 1.4))],
+        "touch": [
+            (26, kids + V(0.3, -4.4, 0.6), kids + V(0, 0, 0.6), kids + V(0.1, -4.0, 0.5), kids + V(0, 0, 0.6)),
+            (26, kids + V(-0.5, -4.3, 0.5), kids + V(0, 0, 0.6), kids + V(-0.2, -3.9, 0.5), kids + V(0, 0, 0.6)),
+        ],
+        "nose": [(28, kids + V(0.6, -3.9, 0.7), kids + V(0, 0, 0.9), kids + V(0.4, -3.6, 0.7), kids + V(0, 0, 0.9))],
+        "toes": [(24, kids + V(0.2, -4.4, 0.9), kids + V(0, 0, 0.2), kids + V(0.0, -4.2, 1.0), kids + V(0, 0, 0.2))],
+        "clap": [
+            (26, kids + V(-0.3, -4.3, 0.5), kids + V(0, 0, 0.5), kids + V(0.1, -4.0, 0.5), kids + V(0, 0, 0.5)),
+            (26, kids + V(0.5, -4.3, 0.6), kids + V(0, 0, 0.5), kids + V(0.2, -3.9, 0.5), kids + V(0, 0, 0.5)),
+        ],
+        "stamp": [(24, kids + V(0.3, -4.2, 0.2), kids + V(0, 0, 0.2), kids + V(-0.1, -4.0, 0.2), kids + V(0, 0, 0.2))],
+        "knees": [(24, kids + V(-0.2, -4.3, 0.8), kids + V(0, 0, 0.3), kids + V(0.1, -4.1, 0.8), kids + V(0, 0, 0.3))],
+        "wave": [
+            (24, kids + V(0.2, -4.8, 0.6), kids + V(0, 0, 0.9), kids + V(0.0, -4.4, 0.6), kids + V(0, 0, 0.9)),
+            (24, kids + V(-0.4, -4.8, 0.4), kids + V(0, 0, 0.9), kids + V(-0.1, -4.4, 0.5), kids + V(0, 0, 0.9)),
+        ],
+        "air": [(24, kids + V(0.5, -4.6, 0.0), kids + V(0, 0, 1.2), kids + V(0.2, -4.2, 0.0), kids + V(0, 0, 1.2))],
+        "hooray": [(24, kids + V(0.0, -4.6, 0.6), kids + V(0, 0, 0.8), kids + V(0.0, -5.6, 1.0), kids + V(0, 0.4, 0.9))],
+        "end": [(24, kids + V(0.0, -5.4, 0.9), kids + V(0, 0.6, 0.8), kids + V(0.0, -6.4, 1.3), kids + V(0, 1.2, 1.0))],
+    }
+
+
 SETS = {
+    "body-parts-song": (body_parts, None),
     "vehicles-song": (vehicles_song, None),
     "weather-song": (weather_song, None),
     "farmer-in-the-dell": (farmer_dell, None),

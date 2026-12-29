@@ -624,6 +624,44 @@ RHYMES.append(
 )
 
 
+# Body parts: our words on the London Bridge tune; the children do each action as it is sung.
+RHYMES.append(
+    {
+        "id": "body-parts-song",
+        "title": "Touch Your Head and Touch Your Nose",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl and boy in a sunny garden touching their head, nose, toes and knees, clapping, stamping and waving",
+        "scenes": {
+            "touch": "a little girl and boy touching their heads and noses",
+            "nose": "the children touching their noses and giggling",
+            "toes": "the children bending down to touch their toes",
+            "clap": "the children clapping their hands",
+            "stamp": "the children stamping their feet",
+            "knees": "the children touching their knees",
+            "wave": "the children waving their arms up in the air",
+            "air": "the children waving their arms high up in the air",
+            "hooray": "the children jumping and shouting hooray",
+        },
+        "lines": [
+            L("touch", 4, "Touch|tˈʌtʃ|G4|1.5 your|jɔːɹ|A4|0.5 head|hˈɛd|G4|1 and|ænd|F4|1 touch|tˈʌtʃ|E4|1 your|jɔːɹ|F4|1 nose,|nˈoʊz|G4|2"),
+            L("nose", 3, "touch|tˈʌtʃ|D4|1 your|jɔːɹ|E4|1 nose,|nˈoʊz|F4|2 touch|tˈʌtʃ|E4|1 your|jɔːɹ|F4|1 nose,|nˈoʊz|G4|2"),
+            L("touch", 4, "Touch|tˈʌtʃ|G4|1.5 your|jɔːɹ|A4|0.5 head|hˈɛd|G4|1 and|ænd|F4|1 touch|tˈʌtʃ|E4|1 your|jɔːɹ|F4|1 nose,|nˈoʊz|G4|2"),
+            L("toes", 3, "Now|nˈaʊ|D4|2 touch|tˈʌtʃ|G4|2 your|jɔːɹ|E4|1 toes!|tˈoʊz|C4|3"),
+            L("clap", 4, "Clap|klˈæp|G4|1.5 your|jɔːɹ|A4|0.5 hands|hˈændz|G4|1 and|ænd|F4|1 stamp|stˈæmp|E4|1 your|jɔːɹ|F4|1 feet,|fˈiːt|G4|2"),
+            L("stamp", 3, "stamp|stˈæmp|D4|1 your|jɔːɹ|E4|1 feet,|fˈiːt|F4|2 stamp|stˈæmp|E4|1 your|jɔːɹ|F4|1 feet,|fˈiːt|G4|2"),
+            L("clap", 4, "Clap|klˈæp|G4|1.5 your|jɔːɹ|A4|0.5 hands|hˈændz|G4|1 and|ænd|F4|1 stamp|stˈæmp|E4|1 your|jɔːɹ|F4|1 feet,|fˈiːt|G4|2"),
+            L("knees", 3, "Now|nˈaʊ|D4|2 touch|tˈʌtʃ|G4|2 your|jɔːɹ|E4|1 knees!|nˈiːz|C4|3"),
+            L("wave", 4, "Wave|wˈeɪv|G4|1.5 your|jɔːɹ|A4|0.5 arms|ˈɑːɹmz|G4|1 up|ˈʌp|F4|1 in|ɪn|E4|1 the|ðə|F4|1 air,|ˈɛɹ|G4|2"),
+            L("air", 3, "in|ɪn|D4|1 the|ðə|E4|1 air,|ˈɛɹ|F4|2 in|ɪn|E4|1 the|ðə|F4|1 air,|ˈɛɹ|G4|2"),
+            L("wave", 4, "Wave|wˈeɪv|G4|1.5 your|jɔːɹ|A4|0.5 arms|ˈɑːɹmz|G4|1 up|ˈʌp|F4|1 in|ɪn|E4|1 the|ðə|F4|1 air,|ˈɛɹ|G4|2"),
+            L("hooray", 3, "And|ænd|D4|2 shout|ʃˈaʊt|G4|2 hoo-|hʊ|E4|1 ray!|ɹˈeɪ|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
