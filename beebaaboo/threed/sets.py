@@ -3114,7 +3114,148 @@ def garden_bugs(ctx, M, variant=None):
     }
 
 
+def opposites_song(ctx, M, variant=None):
+    """Two children and a pair of opposites popping up on each line."""
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.3, 0.62, 0.26))
+    gz = land.z(0, 1.4)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(1, 0.95, 0.9), strength=0.2)
+    kit.tree("op_tree1", (-3.8, 5.0, land.z(-3.8, 5.0) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("op_tree2", (3.9, 5.4, land.z(3.9, 5.4) - 0.1), size=1.2, rnd=ctx.rnd)
+    kit.house("op_home", (0.6, 7.2, land.z(0.6, 7.2) - 0.1), wall=(1.0, 0.92, 0.8), roof=(0.4, 0.6, 0.9), size=1.3)
+    kit.fence("op_fence", (-5, 4.4), (5, 4.6), 14, land)
+    kit.flowers(land, ctx, n=40, area_xy=(-4.5, 4.5, -0.5, 4.0), avoid=((0, 1.3, 1.8),))
+    L = [ctx.line(i) for i in range(6)]
+    S = ctx.spans
+    girl = Child("op_girl", (-1.35, 1.6, land.z(-1.35, 1.6)), ctx, M, outfit=(0.95, 0.45, 0.6), dots=(1, 1, 1), hair="pigtails",
+                 dress=True, rot_z=math.radians(15), blink_off=0.4)
+    boy = Child("op_boy", (1.35, 1.6, land.z(1.35, 1.6)), ctx, M, outfit=(0.3, 0.6, 0.95), dots=(1, 0.9, 0.3), hair="short",
+                hair_col=(0.2, 0.12, 0.06), rot_z=math.radians(-15), blink_off=1.2)
+    stage = V(0, 1.2, gz)
+
+    def pop(name):
+        return kit.empty(name, tuple(stage))
+
+    # line 0: a big ball and a small ball
+    g0 = pop("op_g0")
+    kit.sphere("op_bigball", (-0.45, 0, 0.55), 0.55, kit.mat("op_red", (0.95, 0.2, 0.2), 0.3, coat=0.7), parent=g0)
+    kit.sphere("op_smallball", (0.55, 0, 0.18), 0.18, kit.mat("op_blue", (0.25, 0.5, 1.0), 0.3, coat=0.7), parent=g0)
+    # line 1: a happy face and a silly frowning face
+    g1 = pop("op_g1")
+    fm = kit.mat("op_faceball", (1.0, 0.85, 0.25), 0.4, coat=0.4)
+    hb = kit.sphere("op_happy", (-0.5, 0, 0.9), 0.42, fm, parent=g1, seg=32, rings=16)
+    sb = kit.sphere("op_sad", (0.5, 0, 0.9), 0.42, fm, parent=g1, seg=32, rings=16)
+    happy = kit.Face(hb, kit.sphere_front(1.0), M, 0.32, 0.15, (0.13, 0.19), -0.32, 0.3, cheek=(0.6, -0.15), cheek_size=0.15,
+                     smile=0.1, line=0.05, name="op_hf")
+    sad = kit.Face(sb, kit.sphere_front(1.0), M, 0.32, 0.15, (0.13, 0.19), -0.42, 0.26, cheek=(0.6, -0.15), cheek_size=0.15,
+                   smile=-0.1, line=0.05, name="op_sf")
+    # line 2: a fast puppy and a slow snail
+    pup = Puppy("op_pup", tuple(stage), ctx, M, scale=0.5, rot_z=math.radians(-90))
+    snail = kit.empty("op_snail", tuple(stage))
+    kit.sphere("op_snail_body", (0, 0, 0.1), (0.4, 0.14, 0.1), kit.mat("op_snail", (0.6, 0.85, 0.5), 0.5), parent=snail, seg=20, rings=10)
+    shell = kit.torus("op_shell", (0.08, 0, 0.32), 0.18, 0.1, kit.mat("op_shellm", (0.85, 0.5, 0.3), 0.4, coat=0.5), parent=snail,
+                      rot=(math.radians(90), 0, 0))
+    kit.sphere("op_shell_c", (0.08, 0, 0.32), (0.2, 0.18, 0.2), kit.mat("op_shellm", (0.85, 0.5, 0.3), 0.4, coat=0.5), parent=snail,
+               seg=20, rings=10)
+    snh = kit.sphere("op_snail_head", (-0.35, -0.02, 0.22), 0.11, kit.mat("op_snail", (0.6, 0.85, 0.5), 0.5), parent=snail,
+                     seg=16, rings=8)
+    kit.Face(snh, kit.sphere_front(1.0), M, 0.35, 0.1, (0.18, 0.25), -0.35, 0.3, cheek=(0.62, -0.15), cheek_size=0.18, smile=0.1,
+             line=0.07, name="op_snf")
+    # line 3: a traffic light
+    g3 = pop("op_g3")
+    pole = kit.mat("op_pole", (0.25, 0.25, 0.3), 0.4, metal=0.5)
+    kit.cylinder("op_pole", (0, 0.1, 0.8), 0.05, 1.6, pole, parent=g3, seg=12)
+    kit.box("op_lights", (0, 0, 1.75), (0.42, 0.3, 1.0), kit.mat("op_box", (0.15, 0.15, 0.18), 0.5), parent=g3, bevel=0.06)
+    red_on = kit.mat("op_red_on", (1.0, 0.15, 0.1), 0.2, emit=(1.0, 0.1, 0.05), strength=3.0)
+    grn_on = kit.mat("op_grn_on", (0.2, 1.0, 0.3), 0.2, emit=(0.1, 1.0, 0.25), strength=3.0)
+    dim = kit.mat("op_dim", (0.25, 0.25, 0.25), 0.4)
+    red_l = kit.sphere("op_red_l", (0, -0.16, 2.0), 0.12, red_on, parent=g3, seg=16, rings=8)
+    red_d = kit.sphere("op_red_d", (0, -0.155, 2.0), 0.119, dim, parent=g3, seg=16, rings=8)
+    kit.sphere("op_amb_l", (0, -0.16, 1.75), 0.12, dim, parent=g3, seg=16, rings=8)
+    grn_l = kit.sphere("op_grn_l", (0, -0.16, 1.5), 0.12, grn_on, parent=g3, seg=16, rings=8)
+    grn_d = kit.sphere("op_grn_d", (0, -0.155, 1.5), 0.119, dim, parent=g3, seg=16, rings=8)
+    # line 4: a hot sun and a cold ice cube
+    g4 = pop("op_g4")
+    hs = kit.sphere("op_hot", (-0.55, 0, 0.95), 0.42, kit.mat("op_hot", (1.0, 0.65, 0.15), 0.3, emit=(1.0, 0.55, 0.1), strength=0.8),
+                    parent=g4, seg=32, rings=16)
+    kit.Face(hs, kit.sphere_front(1.0), M, 0.32, 0.15, (0.13, 0.19), -0.32, 0.3, cheek=(0.6, -0.15), cheek_size=0.15,
+             smile=0.1, line=0.05, name="op_hotf")
+    ice = kit.box("op_ice", (0.55, 0, 0.45), (0.7, 0.7, 0.7), kit.mat("op_ice", (0.7, 0.9, 1.0), 0.05, coat=1.0, sss=0.3),
+                  parent=g4, bevel=0.1)
+    kit.Face(ice, lambda x, z: -0.5, M, 0.15, 0.1, (0.06, 0.09), -0.15, 0.13, cheek=(0.28, -0.07), cheek_size=0.07,
+             smile=0.05, line=0.025, name="op_icef")
+    groups = [g0, g1, None, g3, g4]
+    words = ["BIG & SMALL", "HAPPY & SAD", "FAST & SLOW", "STOP & GO", "HOT & COLD", "OPPOSITES!"]
+    cols = [(0.95, 0.25, 0.25), (1.0, 0.7, 0.1), (0.5, 0.35, 0.2), (0.15, 0.7, 0.3), (0.3, 0.6, 1.0), (0.85, 0.35, 0.85)]
+    labels = [_letter(f"op_lbl{k}", w, (0, 0.5, gz + 2.7), 0.36, kit.mat(f"op_lbl{k}", c, 0.4, emit=c, strength=0.6))
+              for k, (w, c) in enumerate(zip(words, cols))]
+    for ch in (girl, boy):
+        ch.wave_win = [(L[5] - 0.2, ctx.dur, 0), (L[5] - 0.2, ctx.dur, 1)]
+
+    def win(k):
+        return window(t_now[0], L[k] - 0.25, (L[k + 1] if k + 1 < 6 else ctx.dur) - 0.25, 0.25)
+
+    t_now = [0.0]
+    halves = lambda k: (L[k] + ((L[k + 1] if k + 1 < 6 else ctx.dur) - L[k]) / 2)
+
+    def kid(ch):
+        def _f(f, t):
+            # up and down (line 0, second half), high and low (line 2, second half)
+            up = window(t, halves(0) - 0.1, halves(0) + 0.9, 0.2) + window(t, halves(2) - 0.1, halves(2) + 0.9, 0.2)
+            down = window(t, halves(0) + 0.9, L[1] - 0.2, 0.2) + window(t, halves(2) + 0.9, L[3] - 0.2, 0.2)
+            key(ch.root, f, location=ch.base + V(0, 0, 0.45 * up - 0.25 * down))
+            key(ch.root, f, scale=(1.0, 1.0, 1.0 - 0.25 * down))
+            if up > 0.01:
+                for i, sh in enumerate(ch.arms):
+                    sx = -1 if i == 0 else 1
+                    key(sh, f, rotation_euler=(-0.2, -sx * (0.31 + 2.3 * up), 0))
+        return _f
+
+    girl.extra, boy.extra = kid(girl), kid(boy)
+
+    @ctx.on
+    def _props(f, t):
+        t_now[0] = t
+        for k, g in enumerate(groups):
+            if g is None:
+                continue
+            w = win(k)
+            key(g, f, scale=(max(w, 0.001),) * 3)
+            key(g, f, location=stage + V(0, 0, 0.05 * abs(math.sin(math.pi * t / ctx.beat))))
+        w0 = win(0)
+        happy.animate(f, t, ctx.sing(t), 0.2)
+        sad.animate(f, t, 0.0, 0.9)
+        # puppy dashes back and forth; snail creeps
+        w2 = win(2)
+        px = -1.6 + 3.2 * ((t * 0.9) % 1.0)
+        key(pup.root, f, location=stage + V(px, -0.5, 0.1 * abs(math.sin(t * 14))))
+        key(pup.root, f, scale=(max(0.5 * w2, 0.001),) * 3)
+        key(snail, f, location=stage + V(0.6 - 0.25 * (t - L[2]) / 4.0, 0.3, 0))
+        key(snail, f, scale=(max(1.4 * w2, 0.001),) * 3)
+        go = smooth((t - (L[3] + 2.0)) / 0.3)
+        key(red_l, f, scale=(max(0.12 * (1 - go), 0.0005),) * 3)
+        key(red_d, f, scale=(max(0.119 * go, 0.0005),) * 3)
+        key(grn_l, f, scale=(max(0.12 * go, 0.0005),) * 3)
+        key(grn_d, f, scale=(max(0.119 * (1 - go), 0.0005),) * 3)
+        for k, lab in enumerate(labels):
+            g = win(k)
+            key(lab, f, scale=(max(g * (1 + 0.06 * math.sin(t * 5)), 0.001),) * 3)
+
+    c = V(0, 1.3, gz + 1.1)
+    return {
+        "intro": [(24, (0.0, -5.0, gz + 2.2), (0, 2.6, gz + 1.4), (0.0, -4.4, gz + 2.0), (0, 2.2, gz + 1.3))],
+        "big": [(24, c + V(0.3, -4.6, 0.6), c + V(0, 0, 0.1), c + V(0.1, -4.3, 0.6), c + V(0, 0, 0.1))],
+        "happy": [(26, c + V(-0.3, -4.0, 0.5), c + V(0, 0, 0.2), c + V(-0.1, -3.7, 0.4), c + V(0, 0, 0.2))],
+        "fast": [(24, c + V(0.2, -4.6, 0.7), c + V(0, 0, 0.0), c + V(0.0, -4.3, 0.6), c + V(0, 0, 0.0))],
+        "stop": [(26, c + V(0.4, -4.0, 0.6), c + V(0, 0, 0.5), c + V(0.2, -3.7, 0.6), c + V(0, 0, 0.5))],
+        "hot": [(26, c + V(-0.3, -4.2, 0.5), c + V(0, 0, 0.1), c + V(-0.1, -3.9, 0.5), c + V(0, 0, 0.1))],
+        "all": [(24, c + V(0.0, -4.8, 0.7), c + V(0, 0, 0.2), c + V(0.0, -5.6, 1.0), c + V(0, 0.4, 0.3))],
+        "end": [(24, c + V(0.0, -5.6, 1.0), c + V(0, 0.4, 0.3), c + V(0.0, -6.4, 1.3), c + V(0, 0.8, 0.4))],
+    }
+
+
 SETS = {
+    "opposites-song": (opposites_song, None),
     "garden-bugs-song": (garden_bugs, None),
     "goodnight-song": (goodnight_song, None),
     "zoo-song": (zoo_song, None),

@@ -932,6 +932,35 @@ RHYMES.append(
 )
 
 
+# Opposites: our words on the Twinkle Twinkle tune; each pair pops up as it is sung.
+RHYMES.append(
+    {
+        "id": "opposites-song",
+        "title": "The Opposites Song",
+        "key": "C",
+        "bpm": 120,
+        "window": 2,
+        "cast": "a little girl and boy showing opposites: big and small balls, happy and sad faces, a fast puppy and a slow snail, a traffic light, a hot sun and a cold ice cube",
+        "scenes": {
+            "big": "a big red ball and a small blue ball, the children jumping up and crouching down",
+            "happy": "a happy smiling face and a silly frowning face",
+            "fast": "a fast puppy running past a slow little snail",
+            "stop": "a traffic light turning from red to green",
+            "hot": "a hot smiling sun and a cold smiling ice cube",
+            "all": "the children cheering opposites with everything around them",
+        },
+        "lines": [
+            L("big", 4, "Big|bˈɪɡ|C4|1 and|ænd|C4|1 small|smˈɔːl|G4|1 and|ænd|G4|1 up|ˈʌp|A4|1 and|ænd|A4|1 down,|dˈaʊn|G4|2"),
+            L("happy", 3, "hap-|hˈæ|F4|1 py|pi|F4|1 smile|smˈaɪl|E4|1 and|ænd|E4|1 sil-|sˈɪ|D4|1 ly|li|D4|1 frown,|fɹˈaʊn|C4|2"),
+            L("fast", 4, "Fast|fˈæst|G4|1 and|ænd|G4|1 slow|slˈoʊ|F4|1 and|ænd|F4|1 high|hˈaɪ|E4|1 and|ænd|E4|1 low,|lˈoʊ|D4|2"),
+            L("stop", 4, "stop|stˈɑːp|G4|1 and|ænd|G4|1 wait,|wˈeɪt|F4|1 now|nˈaʊ|F4|1 read-|ɹˈɛ|E4|1 y,|di|E4|1 go!|ɡˈoʊ|D4|2"),
+            L("hot", 4, "Hot|hˈɑːt|C4|1 and|ænd|C4|1 cold|kˈoʊld|G4|1 and|ænd|G4|1 in|ˈɪn|A4|1 and|ænd|A4|1 out,|ˈaʊt|G4|2"),
+            L("all", 3, "op-|ˈɑː|F4|1 po-|pə|F4|1 sites,|zɪts|E4|1 let's|lɛts|E4|1 sing|sˈɪŋ|D4|1 and|ænd|D4|1 shout!|ʃˈaʊt|C4|3"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
