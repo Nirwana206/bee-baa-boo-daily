@@ -37,12 +37,16 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '9277191041' }}
-        run: python -m beebaaboo.channel_stats
+        run: |
+          # No key yet: skip quietly instead of failing (and pinging Telegram) twice a day.
+          if [ -z "$YT_API_KEY" ]; then echo "YT_API_KEY is not set yet, skipping."; exit 0; fi
+          python -m beebaaboo.channel_stats
 
       - name: Save stats/channel.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f stats/channel.json ] || { echo "No stats yet"; exit 0; }
           git add stats/channel.json
           git diff --cached --quiet && { echo "No change"; exit 0; }
           git commit -q -m "Channel stats $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
