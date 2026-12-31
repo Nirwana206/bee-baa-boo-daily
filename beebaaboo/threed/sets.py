@@ -2834,7 +2834,125 @@ def zoo_song(ctx, M, variant=None):
     }
 
 
+def goodnight_song(ctx, M, variant=None):
+    """A night-time bedroom: a sleepy moon in the window, a girl and her teddy yawn, cuddle and fall asleep."""
+    kit.night_look()
+    kit.bpy.context.scene.view_settings.exposure = -0.2
+    kit.tiny_stars(80, ctx.rnd)
+    wood = kit.mat("gn_floor", (0.55, 0.38, 0.25), 0.55, coat=0.2)
+    kit.box("gn_floor", (0, -1.5, -0.05), (18, 9.5, 0.1), wood)
+    wall = kit.mat("gn_wall", (0.35, 0.38, 0.68), 0.85)
+    wx0, wx1, wz0, wz1 = -0.2, 2.4, 1.3, 3.5
+    wh = 8.0
+    kit.box("gn_wall_l", ((-9 + wx0) / 2, 3.2, wh / 2), (wx0 + 9, 0.4, wh), wall)
+    kit.box("gn_wall_r", ((wx1 + 9) / 2, 3.2, wh / 2), (9 - wx1, 0.4, wh), wall)
+    kit.box("gn_wall_b", ((wx0 + wx1) / 2, 3.2, wz0 / 2), (wx1 - wx0, 0.4, wz0), wall)
+    kit.box("gn_wall_t", ((wx0 + wx1) / 2, 3.2, (wz1 + wh) / 2), (wx1 - wx0, 0.4, wh - wz1), wall)
+    frame = kit.mat("gn_frame", (1, 1, 1), 0.5)
+    mx = (wx0 + wx1) / 2
+    for nm, loc, sc in (("b", (mx, 2.95, wz0), (2.7, 0.15, 0.12)), ("t", (mx, 2.95, wz1), (2.7, 0.15, 0.12)),
+                        ("l", (wx0, 2.95, 2.4), (0.12, 0.15, 2.3)), ("r", (wx1, 2.95, 2.4), (0.12, 0.15, 2.3))):
+        kit.box(f"gn_fr_{nm}", loc, sc, frame)
+    curtain = kit.striped("gn_curtain", (0.55, 0.45, 0.9), (0.75, 0.7, 1.0), 10.0, axis="Z")
+    for sx, x in ((-1, wx0 - 0.25), (1, wx1 + 0.25)):
+        kit.sphere(f"gn_curtain{sx}", (x, 2.85, 2.5), (0.3, 0.12, 1.35), curtain, seg=24, rings=12)
+    # the moon outside, with a sleepy face
+    moon = kit.empty("gn_moon", (mx + 0.3, 6.0, 3.3))
+    mm = kit.mat("gn_moon", (1.0, 0.92, 0.55), 0.4, emit=(1.0, 0.88, 0.45), strength=1.2)
+    mb = kit.sphere("gn_moonball", (0, 0, 0), 0.65, mm, parent=moon, seg=40, rings=20)
+    mb.visible_shadow = False
+    mface = kit.Face(mb, kit.sphere_front(1.0), M, 0.3, 0.12, (0.12, 0.17), -0.3, 0.25, cheek=(0.52, -0.12), cheek_size=0.13,
+                     smile=0.08, line=0.04, name="gn_mf")
+    stars = []
+    sm = kit.mat("gn_star", (1.0, 0.9, 0.5), 0.3, emit=(1.0, 0.85, 0.4), strength=2.0)
+    for i, (x, z) in enumerate(((mx - 0.9, 3.0), (mx + 1.0, 2.0), (mx - 0.4, 1.8), (mx + 0.9, 3.25), (mx - 1.0, 2.3))):
+        st = kit.puffy_star(f"gn_star{i}", sm, depth=0.08, back=0.04, n=50, rings=3)
+        st.location = (x, 5.6, z)
+        st.rotation_euler = (math.radians(90), 0, 0)
+        stars.append(st)
+    # the bed, the girl and her teddy
+    bedwood = kit.mat("gn_bed", (0.85, 0.6, 0.4), 0.5, coat=0.3)
+    bx, by = -1.4, 1.7
+    kit.box("gn_bed_base", (bx, by, 0.25), (2.6, 1.3, 0.4), bedwood, bevel=0.05)
+    kit.box("gn_head", (bx - 1.3, by, 0.8), (0.15, 1.35, 1.5), bedwood, bevel=0.05)
+    kit.box("gn_foot", (bx + 1.3, by, 0.55), (0.15, 1.35, 0.9), bedwood, bevel=0.05)
+    kit.box("gn_mattress", (bx, by, 0.55), (2.5, 1.2, 0.25), kit.mat("gn_sheet", (0.97, 0.97, 1.0), 0.8), bevel=0.06)
+    kit.sphere("gn_pillow", (bx - 0.95, by + 0.1, 0.8), (0.32, 0.5, 0.16), kit.mat("gn_pillow", (1, 1, 1), 0.8, sheen=0.6))
+    blanket = kit.box("gn_blanket", (bx + 0.35, by - 0.02, 0.72), (1.75, 1.3, 0.14),
+                      kit.dotted("gn_blanket", (0.95, 0.6, 0.75), (1, 0.95, 0.7), scale=8.0), bevel=0.06)
+    girl = Child("gn_girl", (bx - 0.6, by + 0.05, 0.6), ctx, M, outfit=(0.75, 0.6, 1.0), dots=(1, 1, 1), hair="buns", pose="sit",
+                 scale=0.85, blink_off=0.4)
+    teddy = Animal("gn_teddy", (bx - 0.05, by - 0.3, 0.72), ctx, M, kind="bear", scale=0.4, rot_z=math.radians(-20), blink_off=1.0,
+                   sings=False)
+    lamp = kit.empty("gn_lamp", (1.55, 1.9, 0))
+    kit.box("gn_table", (0, 0, 0.35), (0.7, 0.6, 0.7), bedwood, parent=lamp, bevel=0.04)
+    kit.cylinder("gn_lamp_s", (0, 0, 0.9), 0.05, 0.4, frame, parent=lamp, seg=12)
+    shade_m = kit.mat("gn_shade", (1.0, 0.8, 0.5), 0.5, emit=(1.0, 0.72, 0.4), strength=1.0)
+    kit.cylinder("gn_shade", (0, 0, 1.2), 0.3, 0.3, shade_m, parent=lamp, seg=24, r2=0.18)
+    glow = kit.point("gn_glow", (1.55, 1.7, 1.25), 40, (1.0, 0.75, 0.45), size=0.3)
+    kit.cylinder("gn_rug", (0.2, 0.4, 0.005), 1.4, 0.02, kit.dotted("gn_rug", (0.5, 0.75, 0.95), (1, 1, 1), scale=6.0), seg=48)
+    L = [ctx.line(i) for i in range(12)]
+    asleep = L[11] - 0.4
+    _zzz("gn_z", V(bx - 0.4, by - 0.2, 1.9), ctx, asleep + 0.3, ctx.dur + 1)
+    yawns = [(L[4] - 0.1, L[5] - 0.3), (L[7] - 0.1, L[8] - 0.3)]
+    girl.wave_win = [(a, b, 0) for a, b in yawns] + [(a, b, 1) for a, b in yawns] + [(L[0] - 0.2, L[1], 1)]
+    girl.hold_win = [(L[5] - 0.2, L[7] - 0.2)]  # cuddling teddy
+
+    def _girl(f, t):
+        lie = smooth((t - asleep) / 1.5)
+        key(girl.root, f, rotation_euler=(0, -0.75 * lie, 0))
+        key(girl.root, f, location=girl.base + V(0.3 * lie, 0, 0.02 * lie))
+        if t > asleep:
+            for lid in girl.face.lids:
+                key(lid, f, scale=(1, 1, 1 - 0.88 * lie))
+        y = max([window(t, a, b, 0.3) for a, b in yawns])
+        if y > 0.01:
+            girl.face.animate(f, t, 0.0, 0.4)
+            key(girl.face.mouth, f, scale=(girl.face.mw * 0.8, 0.02, 0.01 + 0.5 * girl.face.size * y))
+
+    girl.extra = _girl
+
+    @ctx.on
+    def _night(f, t):
+        key(moon, f, location=(mx + 0.3, 6.0, 3.3 + 0.08 * math.sin(t * 0.9)))
+        sleepy = smooth((t - L[8]) / 2.0)
+        mface.animate(f, t, ctx.sing(t) * (1 - 0.7 * sleepy), 1.4)
+        if sleepy > 0:
+            for lid in mface.lids:
+                key(lid, f, scale=(1, 1, 1 - 0.8 * sleepy))
+        come = smooth((t - L[1] + 0.3) / 1.5)
+        for i, st in enumerate(stars):
+            tw = 0.75 + 0.25 * math.sin(t * 3 + i * 1.7)
+            key(st, f, scale=(max(0.13 * come * tw, 0.001),) * 3)
+        dim = 1 - 0.6 * smooth((t - L[8]) / 3.0)
+        glow.data.energy = 40 * dim
+        glow.data.keyframe_insert("energy", frame=f)
+        key(teddy.root, f, rotation_euler=(0, -0.9 * smooth((t - asleep) / 1.5), math.radians(-20)))
+
+    win = V(mx, 3.0, 2.4)
+    gp = V(bx - 0.5, by, 1.5)
+    return {
+        "intro": [(24, (0.0, -4.6, 2.2), (0.0, 2.6, 1.8), (0.0, -4.0, 2.1), (0.0, 2.4, 1.7))],
+        "moon": [
+            (26, win + V(-0.6, -5.0, -0.3), win + V(0.2, 2.0, 0.6), win + V(-0.4, -4.4, -0.2), win + V(0.2, 2.0, 0.6)),
+            (26, win + V(0.2, -4.6, -0.4), win + V(0.2, 2.0, 0.5), win + V(0.0, -4.2, -0.3), win + V(0.2, 2.0, 0.5)),
+        ],
+        "stars": [(24, win + V(-0.2, -5.2, -0.4), win + V(0, 1.6, 0.2), win + V(0.2, -4.8, -0.3), win + V(0, 1.6, 0.2))],
+        "bed": [(26, gp + V(0.8, -3.8, 0.5), gp + V(0.3, 0, -0.3), gp + V(0.5, -3.4, 0.4), gp + V(0.3, 0, -0.3))],
+        "yawn": [
+            (28, gp + V(0.4, -3.2, 0.3), gp + V(0.1, 0, 0.0), gp + V(0.2, -2.9, 0.25), gp + V(0.1, 0, 0.0)),
+            (28, gp + V(-0.2, -3.2, 0.4), gp + V(0.1, 0, 0.0), gp + V(0.0, -2.9, 0.3), gp + V(0.1, 0, 0.0)),
+        ],
+        "teddy": [(26, gp + V(0.9, -3.6, 0.6), gp + V(0.35, 0, -0.3), gp + V(0.6, -3.2, 0.5), gp + V(0.35, 0, -0.3))],
+        "hush": [(24, (0.6, -4.6, 2.0), (0.0, 1.8, 1.2), (0.4, -4.0, 1.9), (-0.2, 1.8, 1.2))],
+        "dream": [(24, gp + V(1.6, -4.4, 1.2), gp + V(1.2, 1.0, 0.5), gp + V(1.2, -4.0, 1.1), gp + V(0.8, 0.6, 0.3))],
+        "sleep": [(26, gp + V(0.6, -3.6, 0.8), gp + V(0.3, 0, -0.2), gp + V(0.4, -3.2, 0.7), gp + V(0.3, 0, -0.2))],
+        "end": [(24, gp + V(0.6, -3.6, 0.8), gp + V(0.3, 0, -0.2), gp + V(1.2, -5.0, 1.4), gp + V(1.0, 1.0, 0.3))],
+    }
+
+
 SETS = {
+    "goodnight-song": (goodnight_song, None),
     "zoo-song": (zoo_song, None),
     "brush-teeth-song": (brush_teeth, None),
     "ocean-song": (ocean_song, None),

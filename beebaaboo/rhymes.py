@@ -865,6 +865,43 @@ RHYMES.append(
 )
 
 
+# Goodnight: our words on the Rain Rain Go Away tune; a little girl and her teddy go to sleep under the moon.
+RHYMES.append(
+    {
+        "id": "goodnight-song",
+        "title": "Goodnight Moon Lullaby",
+        "key": "C",
+        "bpm": 100,
+        "window": 2,
+        "cast": "a little girl in pyjamas and her teddy bear going to sleep in a cosy bedroom, a smiling moon and twinkling stars in the window",
+        "scenes": {
+            "moon": "a smiling crescent moon in the bedroom window at night",
+            "stars": "twinkling stars coming out in the night sky",
+            "bed": "a little girl in pyjamas tucked into a cosy bed with her teddy bear",
+            "yawn": "the little girl yawning and stretching sleepily",
+            "teddy": "the little girl cuddling her teddy bear in bed",
+            "hush": "the night lamp glowing softly as the girl closes her eyes",
+            "dream": "stars twinkling over the sleeping girl",
+            "sleep": "the girl and her teddy fast asleep with little z's floating up",
+        },
+        "lines": [
+            L("moon", 3, "Moon,|mˈuːn|G4|1 moon,|mˈuːn|E4|1 shin-|ʃˈaɪ|G4|0.5 ing|nɪŋ|G4|0.5 bright,|bɹˈaɪt|E4|1"),
+            L("stars", 4, "Twin-|twˈɪŋ|G4|0.5 kle|kəl|G4|0.5 stars|stˈɑːɹz|E4|0.5 come|kʌm|A4|0.5 out|ˈaʊt|G4|0.5 at|æt|G4|0.5 night,|nˈaɪt|E4|1"),
+            L("bed", 4, "Lit-|lˈɪ|G4|0.5 tle|ɾəl|G4|0.5 ones|wˈʌnz|E4|0.5 are|ɑːɹ|A4|0.5 tucked|tˈʌkt|G4|0.5 in|ɪn|G4|0.5 tight,|tˈaɪt|E4|1"),
+            L("moon", 3, "Moon,|mˈuːn|G4|1 moon,|mˈuːn|E4|1 shin-|ʃˈaɪ|G4|0.5 ing|nɪŋ|G4|0.5 bright.|bɹˈaɪt|E4|2"),
+            L("yawn", 3, "Yawn,|jˈɔːn|G4|1 yawn,|jˈɔːn|E4|1 sleep-|slˈiː|G4|0.5 y|pi|G4|0.5 head,|hˈɛd|E4|1"),
+            L("teddy", 4, "Time|tˈaɪm|G4|0.5 to|tə|G4|0.5 cud-|kˈʌ|E4|0.5 dle|dəl|A4|0.5 up|ˈʌp|G4|0.5 in|ɪn|G4|0.5 bed,|bˈɛd|E4|1"),
+            L("teddy", 4, "Kiss|kˈɪs|G4|0.5 good-|ɡʊd|G4|0.5 night|nˈaɪt|E4|0.5 and|ænd|A4|0.5 rest|ɹˈɛst|G4|0.5 your|jɚ|G4|0.5 head,|hˈɛd|E4|1"),
+            L("yawn", 3, "Yawn,|jˈɔːn|G4|1 yawn,|jˈɔːn|E4|1 sleep-|slˈiː|G4|0.5 y|pi|G4|0.5 head.|hˈɛd|E4|2"),
+            L("hush", 3, "Hush,|hˈʌʃ|G4|1 hush,|hˈʌʃ|E4|1 close|klˈoʊz|G4|0.5 your|jɚ|G4|0.5 eyes,|ˈaɪz|E4|1"),
+            L("dream", 4, "Dream|dɹˈiːm|G4|0.5 of|əv|G4|0.5 stars|stˈɑːɹz|E4|0.5 up|ˈʌp|A4|0.5 in|ɪn|G4|0.5 the|ðə|G4|0.5 skies,|skˈaɪz|E4|1"),
+            L("dream", 4, "See|sˈiː|G4|0.5 you|juː|G4|0.5 when|wɛn|E4|0.5 the|ðə|A4|0.5 sun|sˈʌn|G4|0.5 will|wɪl|G4|0.5 rise,|ɹˈaɪz|E4|1"),
+            L("sleep", 3, "Good|ɡʊd|G4|1 night,|nˈaɪt|E4|1 close|klˈoʊz|G4|0.5 your|jɚ|G4|0.5 eyes.|ˈaɪz|E4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
