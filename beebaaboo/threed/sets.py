@@ -2540,7 +2540,159 @@ def ocean_song(ctx, M, variant=None):
     }
 
 
+def brush_teeth(ctx, M, variant=None):
+    """A big smiling tooth gets brushed by a toothbrush friend while a little boy brushes his own teeth."""
+    kit.day_look(warm=True)
+    tile = kit.striped("bt_tile", (1.0, 0.7, 0.78), (1.0, 0.86, 0.9), 14.0, axis="X")
+    kit.box("bt_floor", (0, 0.5, -0.05), (12, 9, 0.1), kit.striped("bt_floor", (0.95, 0.9, 0.82), (0.82, 0.72, 0.62), 18.0))
+    kit.box("bt_wall", (0, 3.3, 3.5), (12, 0.3, 7.0), tile)
+    kit.area("bt_room", (0.0, -2.8, 4.6), (math.radians(38), 0, 0), 300, 5, (1.0, 0.95, 0.9))
+    kit.point("bt_fill", (-2.4, 1.0, 2.6), 30, (1.0, 0.85, 0.75), size=0.5)
+    # a sun and a moon on the wall for morning and evening
+    sunm = kit.mat("bt_sun", (1.0, 0.8, 0.2), 0.4, emit=(1.0, 0.75, 0.2), strength=0.6)
+    moonm = kit.mat("bt_moon", (0.75, 0.8, 1.0), 0.4, emit=(0.6, 0.7, 1.0), strength=0.6)
+    sun_o = kit.sphere("bt_wsun", (-2.2, 3.12, 3.4), (0.42, 0.05, 0.42), sunm, seg=24, rings=12)
+    moon_o = kit.sphere("bt_wmoon", (2.2, 3.12, 3.4), (0.38, 0.05, 0.38), moonm, seg=24, rings=12)
+    shelf = kit.mat("bt_shelf", (0.95, 0.95, 0.98), 0.3, coat=0.5)
+    kit.box("bt_shelf", (0, 2.95, 1.15), (5.0, 0.6, 0.1), shelf, bevel=0.02)
+    kit.cylinder("bt_cup", (-1.6, 2.95, 1.42), 0.18, 0.45, kit.mat("bt_cup", (0.4, 0.75, 1.0), 0.3, coat=0.6), seg=24)
+    tube = kit.empty("bt_tube", (1.6, 2.9, 1.3))
+    kit.cylinder("bt_tube_b", (0, 0, 0), 0.14, 0.6, kit.striped("bt_tube", (1, 1, 1), (0.2, 0.6, 1.0), 4.0, axis="Z"), parent=tube,
+                 seg=20, rot=(0, math.radians(90), 0), r2=0.1)
+    kit.cylinder("bt_cap", (-0.35, 0, 0), 0.07, 0.1, kit.mat("bt_capm", (1.0, 0.3, 0.3), 0.4), parent=tube, seg=12,
+                 rot=(0, math.radians(90), 0))
+    # the tooth: a crown with two bumps and two roots, face on the crown
+    tooth = kit.empty("bt_tooth", (0.55, 1.6, 0))
+    enamel = kit.mat("bt_enamel", (0.98, 0.98, 1.0), 0.15, coat=1.0)
+    crown = kit.sphere("bt_crown", (0, 0, 1.4), (0.75, 0.6, 0.62), enamel, parent=tooth, seg=40, rings=20)
+    for sx in (-1, 1):
+        kit.sphere(f"bt_bump{sx}", (0.34 * sx, 0.02, 1.85), 0.38, enamel, parent=tooth, seg=24, rings=12)
+        kit.cylinder(f"bt_root{sx}", (0.32 * sx, 0, 0.62), 0.28, 0.95, enamel, parent=tooth, seg=20, r2=0.12,
+                     rot=(math.pi, 0, 0))
+    tface = kit.Face(crown, kit.sphere_front(1.0), M, 0.32, 0.12, (0.15, 0.22), -0.32, 0.3, cheek=(0.6, -0.15), cheek_size=0.15,
+                     smile=0.1, line=0.045, name="bt_tf")
+    # the toothbrush friend
+    brush = kit.empty("bt_brush", (0, 0, 0))
+    blue = kit.mat("bt_handle", (0.25, 0.55, 1.0), 0.3, coat=0.7)
+    handle = kit.cylinder("bt_handle", (0, 0, 0), 0.16, 1.5, blue, parent=brush, seg=24, rot=(0, math.radians(90), 0))
+    kit.box("bt_head", (0.85, 0, 0), (0.42, 0.2, 0.24), blue, parent=brush, bevel=0.05)
+    bristle = kit.mat("bt_bristle", (1, 1, 1), 0.6)
+    for k in range(4):
+        kit.box(f"bt_br{k}", (0.7 + 0.1 * k, 0, 0.2), (0.07, 0.17, 0.2), bristle, parent=brush)
+    hface = kit.empty("bt_hface", (-0.25, 0, 0), parent=brush)
+    bface = kit.Face(hface, lambda x, z: -math.sqrt(max(0.0, 0.0256 - z * z)) - 0.002, M, 0.09, 0.05, (0.045, 0.065), -0.06, 0.07,
+                     cheek=(0.15, -0.03), cheek_size=0.04, smile=0.025, line=0.016, name="bt_bf")
+    boy = Child("bt_boy", (-1.5, 1.3, 0), ctx, M, outfit=(0.35, 0.7, 0.55), dots=(1, 0.9, 0.3), hair="short",
+                hair_col=(0.2, 0.12, 0.06), rot_z=math.radians(18), blink_off=1.0)
+    mini = kit.empty("bt_mini", (0, -0.05, -0.62), parent=boy.arms[1], rot=(0, 0, math.radians(90)))
+    kit.cylinder("bt_mini_h", (0, 0, 0), 0.04, 0.5, kit.mat("bt_mini", (1.0, 0.45, 0.6), 0.3), parent=mini, seg=10,
+                 rot=(math.radians(90), 0, 0))
+    kit.box("bt_mini_b", (0, -0.27, 0.04), (0.06, 0.1, 0.08), bristle, parent=mini)
+    foam_m = kit.mat("bt_foam", (1, 1, 1), 0.3, emit=(0.95, 0.97, 1.0), strength=0.3)
+    foam = []
+    for i in range(24):
+        b = kit.sphere(f"bt_foam{i}", (0, 0, 0), 0.08, foam_m, seg=12, rings=6)
+        b.visible_shadow = False
+        foam.append((b, ctx.rnd.uniform(0, 1), ctx.rnd.uniform(-0.6, 0.6), ctx.rnd.uniform(0.05, 0.11)))
+    spark_m = kit.mat("bt_spark", (1, 1, 0.8), 0.2, emit=(1, 0.95, 0.6), strength=3.0)
+    sparks = [kit.puffy_star(f"bt_spark{i}", spark_m, depth=0.06, back=0.03, n=40, rings=3) for i in range(5)]
+    L = [ctx.line(i) for i in range(8)]
+    S = ctx.spans
+
+    def mode(t):
+        if t < L[1] - 0.2 or L[4] - 0.2 <= t < L[5] - 0.2:
+            return "wave"
+        if L[1] - 0.2 <= t < L[2]:
+            return "updown"
+        if L[5] - 0.2 <= t < L[6]:
+            return "topbottom"
+        if L[6] <= t < L[7]:
+            return "frontback"
+        if L[3] <= t < L[4] - 0.2 or t >= L[7]:
+            return "rest"
+        return "round"
+
+    front = V(0.55, 1.6 - 0.75, 1.4)
+    boy.wave_win = [(L[3] - 0.1, L[4] - 0.3, 0), (L[7] - 0.1, ctx.dur, 0)]
+    brushing = [(L[1] - 0.3, L[3] - 0.1), (L[5] - 0.3, L[7] - 0.1)]
+
+    def _boy(f, t):
+        w = max([window(t, a, b, 0.3) for a, b in brushing])
+        sh = boy.arms[1]
+        if w > 0.001:
+            key(sh, f, rotation_euler=(-0.3 + (-1.75 + 0.3) * w, -0.31 + (0.62 + 0.31 + 0.12 * math.sin(t * 16)) * w, 0))
+        key(mini, f, scale=(1.0,) * 3)
+
+    boy.extra = _boy
+
+    @ctx.on
+    def _scene(f, t):
+        m = mode(t)
+        b = ctx.beat
+        if m == "updown":
+            off = V(-0.25, 0, 0.35 * math.sin(2 * math.pi * t / b))
+        elif m == "round":
+            a = 2 * math.pi * t / (2 * b)
+            off = V(0.35 * math.cos(a) - 0.1, 0, 0.3 * math.sin(a))
+        elif m == "topbottom":
+            off = V(-0.1, 0, 0.55 if (int(t / b) % 2 == 0) else -0.35)
+        elif m == "frontback":
+            off = V(-0.2 + 0.5 * math.sin(2 * math.pi * t / b), 0, 0.1)
+        elif m == "wave":
+            off = V(1.35, -0.2, 1.2 + 0.15 * math.sin(t * 2))
+        else:
+            off = V(1.4, -0.25, 1.15 + 0.08 * math.sin(t * 2))
+        cur = front + V(-0.95, -0.05, 0) + off
+        key(brush, f, location=cur + V(0.04 * math.sin(t * 30) if m not in ("wave", "rest") else 0, 0, 0))
+        idle = m in ("wave", "rest")
+        tilt = math.radians(20 + 10 * math.sin(t * 3)) if idle else math.radians(8 * math.sin(t * 6))
+        key(brush, f, rotation_euler=(0, tilt, math.pi + math.radians(10) if idle else math.radians(-10)))
+        bface.animate(f, t, ctx.sing(t) * 0.8, 0.4)
+        happy = 1.0 if m in ("rest", "wave") else 0.6
+        tface.animate(f, t, ctx.sing(t) * happy, 1.1)
+        key(tooth, f, location=(0.55, 1.6, 0.05 * abs(math.sin(math.pi * t / b))))
+        key(tooth, f, rotation_euler=(0, 0.05 * math.sin(t * 2.2), 0.06 * math.sin(t * 1.3)))
+        scrub = 0.0 if m in ("wave", "rest") else 1.0
+        for bb, ph, dx, r in foam:
+            p = ((t * 0.7) + ph) % 1
+            key(bb, f, location=front + V(dx * 0.9, -0.05, -0.1 + 1.4 * p))
+            key(bb, f, scale=(max(r * scrub * math.sin(math.pi * p) * 1.5, 0.0005),) * 3)
+        shine = max(window(t, L[3] + 0.3, L[4] - 0.3, 0.3), window(t, L[7] + 0.3, ctx.dur, 0.3))
+        for i, sp in enumerate(sparks):
+            a = i * 2 * math.pi / 5 + t * 0.8
+            key(sp, f, location=(0.55 + 1.05 * math.cos(a), 1.2, 1.5 + 0.9 * math.sin(a)))
+            key(sp, f, rotation_euler=(math.radians(90), t * 2 + i, 0))
+            key(sp, f, scale=(max(0.16 * shine * (1 + 0.3 * math.sin(t * 8 + i)), 0.001),) * 3)
+        morning = window(t, L[2] - 0.1, L[3], 0.3)
+        key(sun_o, f, scale=(0.42 * (1 + 0.35 * morning * (t < (L[2] + L[3]) / 2)), 0.05, 0.42 * (1 + 0.35 * morning * (t < (L[2] + L[3]) / 2))))
+        key(moon_o, f, scale=(0.38 * (1 + 0.35 * morning * (t >= (L[2] + L[3]) / 2)), 0.05,
+                              0.38 * (1 + 0.35 * morning * (t >= (L[2] + L[3]) / 2))))
+        key(tube, f, scale=(1.0, 1 - 0.15 * window(t, L[0], L[1], 0.3) * abs(math.sin(t * 5)), 1.0))
+
+    both = V(-0.4, 1.4, 1.6)
+    tp = V(0.3, 1.4, 1.5)
+    return {
+        "intro": [(24, (0.2, -3.8, 2.4), (0, 2.4, 1.6), (0.0, -3.2, 2.2), (0, 2.2, 1.5))],
+        "brush": [
+            (26, both + V(0.3, -4.2, 0.5), both, both + V(0.1, -3.8, 0.4), both),
+            (26, both + V(-0.4, -4.1, 0.4), both, both + V(-0.1, -3.7, 0.4), both),
+        ],
+        "updown": [
+            (28, tp + V(0.2, -3.4, 0.2), tp, tp + V(0.0, -3.0, 0.1), tp),
+            (28, tp + V(-0.4, -3.3, 0.4), tp + V(0, 0, 0.1), tp + V(-0.2, -3.0, 0.3), tp + V(0, 0, 0.1)),
+        ],
+        "morning": [(24, both + V(0.0, -4.6, 1.0), both + V(0, 1.0, 0.9), both + V(0.2, -4.2, 0.8), both + V(0, 1.0, 0.7))],
+        "front": [(28, tp + V(0.5, -3.4, 0.3), tp, tp + V(0.2, -3.0, 0.2), tp)],
+        "smile": [
+            (26, both + V(0.0, -4.0, 0.4), both + V(0, 0, 0.1), both + V(0.0, -4.6, 0.6), both + V(0, 0, 0.2)),
+            (26, both + V(0.3, -4.2, 0.5), both + V(0, 0, 0.1), both + V(0.1, -4.8, 0.7), both + V(0, 0, 0.2)),
+        ],
+        "end": [(24, both + V(0.0, -4.8, 0.7), both + V(0, 0, 0.2), both + V(0.0, -5.4, 0.9), both + V(0, 0, 0.3))],
+    }
+
+
 SETS = {
+    "brush-teeth-song": (brush_teeth, None),
     "ocean-song": (ocean_song, None),
     "wash-hands-song": (wash_hands, None),
     "fruits-song": (fruits_song, None),

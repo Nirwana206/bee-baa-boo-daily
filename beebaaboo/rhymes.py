@@ -795,6 +795,36 @@ RHYMES.append(
 )
 
 
+# Brush your teeth: our words on the Hot Cross Buns tune; a smiling tooth and his toothbrush friend.
+RHYMES.append(
+    {
+        "id": "brush-teeth-song",
+        "title": "Brush Your Teeth Song",
+        "key": "C",
+        "bpm": 118,
+        "window": 2,
+        "cast": "a big smiling tooth, a blue toothbrush with a happy face and a little boy brushing his teeth in a pink bathroom",
+        "scenes": {
+            "brush": "a big smiling tooth and a toothbrush friend in a pink bathroom",
+            "updown": "the toothbrush brushing the tooth up and down and round and round, with foam bubbles",
+            "morning": "the little boy brushing his teeth with a sun and a moon on the wall",
+            "front": "the toothbrush brushing the front and the back of the smiling tooth",
+            "smile": "the tooth sparkling clean and the little boy smiling big",
+        },
+        "lines": [
+            L("brush", 3, "Brush|bɹˈʌʃ|E4|1 your|jɚ|D4|1 teeth!|tˈiːθ|C4|2 brush|bɹˈʌʃ|E4|1 your|jɚ|D4|1 teeth!|tˈiːθ|C4|2"),
+            L("updown", 8, "Up|ˈʌp|C4|0.5 and|ænd|C4|0.5 down|dˈaʊn|C4|0.5 and|ænd|C4|0.5 round|ɹˈaʊnd|D4|0.5 and|ænd|D4|0.5 round,|ɹˈaʊnd|D4|0.5 now|naʊ|D4|0.5 brush|bɹˈʌʃ|E4|1 your|jɚ|D4|1 teeth!|tˈiːθ|C4|2"),
+            L("morning", 6, "Ev-|ˈɛv|C4|0.5 ery|ɹi|C4|0.5 morn-|mˈɔːɹ|C4|0.5 ing,|nɪŋ|C4|0.5 ev-|ˈɛv|D4|0.5 ery|ɹi|D4|0.5 eve-|ˈiːv|D4|0.5 ning,|nɪŋ|D4|0.5 keep|kˈiːp|E4|1 them|ðəm|D4|1 clean!|klˈiːn|C4|2"),
+            L("smile", 8, "Spit|spˈɪt|C4|0.5 it|ɪt|C4|0.5 out|ˈaʊt|C4|0.5 and|ænd|C4|0.5 rinse|ɹˈɪns|D4|0.5 it|ɪt|D4|0.5 out,|ˈaʊt|D4|0.5 so|soʊ|D4|0.5 shi-|ʃˈaɪ|E4|1 ny|ni|D4|1 teeth!|tˈiːθ|C4|2"),
+            L("brush", 3, "Brush,|bɹˈʌʃ|E4|1 brush,|bɹˈʌʃ|D4|1 brush!|bɹˈʌʃ|C4|2 Brush,|bɹˈʌʃ|E4|1 brush,|bɹˈʌʃ|D4|1 brush!|bɹˈʌʃ|C4|2"),
+            L("updown", 8, "Brush|bɹˈʌʃ|C4|0.5 the|ðə|C4|0.5 top|tˈɑːp|C4|0.5 and|ænd|C4|0.5 brush|bɹˈʌʃ|D4|0.5 the|ðə|D4|0.5 bot-|bˈɑː|D4|0.5 tom,|ɾəm|D4|0.5 brush,|bɹˈʌʃ|E4|1 brush,|bɹˈʌʃ|D4|1 brush!|bɹˈʌʃ|C4|2"),
+            L("front", 8, "Brush|bɹˈʌʃ|C4|0.5 the|ðə|C4|0.5 front|fɹˈʌnt|C4|0.5 and|ænd|C4|0.5 brush|bɹˈʌʃ|D4|0.5 the|ðə|D4|0.5 back,|bˈæk|D4|0.5 now|naʊ|D4|0.5 brush,|bɹˈʌʃ|E4|1 brush,|bɹˈʌʃ|D4|1 brush!|bɹˈʌʃ|C4|2"),
+            L("smile", 8, "Smile|smˈaɪl|C4|0.5 so|soʊ|C4|0.5 big|bˈɪɡ|C4|0.5 and|ænd|C4|0.5 show|ʃˈoʊ|D4|0.5 your|jɚ|D4|0.5 teeth,|tˈiːθ|D4|0.5 they|ðeɪ|D4|0.5 shine|ʃˈaɪn|E4|1 so|soʊ|D4|1 bright!|bɹˈaɪt|C4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

@@ -29,4 +29,5 @@ RHYMES_3D = (
     "fruits-song",
     "wash-hands-song",
     "ocean-song",
+    "brush-teeth-song",
 )
