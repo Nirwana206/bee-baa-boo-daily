@@ -2348,7 +2348,200 @@ def wash_hands(ctx, M, variant=None):
     }
 
 
+def _fish(name, loc, M, body_col, fin_col, scale=1.0):
+    """A round little fish facing local -y (towards us), tail behind."""
+    root = kit.empty(name, loc)
+    root.scale = (scale,) * 3
+    bm = kit.mat(f"{name}_b", body_col, 0.3, coat=0.8)
+    fm = kit.mat(f"{name}_f", fin_col, 0.4)
+    body = kit.sphere(f"{name}_body", (0, 0, 0), (0.55, 0.6, 0.5), bm, parent=root, seg=32, rings=16)
+    tail = kit.empty(f"{name}_tailj", (0, 0.55, 0), parent=root)
+    kit.cylinder(f"{name}_tail", (0, 0.25, 0), 0.38, 0.12, fm, parent=tail, seg=3, r2=0.38, rot=(0, math.radians(90), 0))
+    for sx in (-1, 1):
+        kit.sphere(f"{name}_fin{sx}", (0.5 * sx, 0.05, -0.1), (0.06, 0.2, 0.14), fm, parent=root, seg=12, rings=6,
+                   rot=(0, math.radians(-30 * sx), 0))
+    kit.sphere(f"{name}_top", (0, 0.1, 0.48), (0.05, 0.26, 0.16), fm, parent=root, seg=12, rings=6)
+    stripe = kit.mat(f"{name}_s", (1, 1, 1), 0.4)
+    kit.torus(f"{name}_band", (0, 0.18, 0), 0.5, 0.05, stripe, parent=root, rot=(math.radians(90), 0, 0), scale=(1.05, 1.0, 0.95))
+    face = kit.Face(body, kit.sphere_front(1.0), M, 0.32, 0.15, (0.15, 0.22), -0.32, 0.26, cheek=(0.58, -0.12), cheek_size=0.14,
+                    smile=0.08, line=0.04, name=f"{name}_fc")
+    return root, tail, face
+
+
+def _crab(name, loc, M):
+    root = kit.empty(name, loc)
+    red = kit.mat(f"{name}_r", (0.92, 0.25, 0.2), 0.35, coat=0.6)
+    body = kit.sphere(f"{name}_body", (0, 0, 0.45), (0.7, 0.5, 0.36), red, parent=root, seg=32, rings=16)
+    eyes = []
+    for sx in (-1, 1):
+        st = kit.empty(f"{name}_stalk{sx}", (0.22 * sx, -0.25, 0.7), parent=root)
+        kit.cylinder(f"{name}_st{sx}", (0, 0, 0.15), 0.04, 0.3, red, parent=st, seg=10)
+        kit.sphere(f"{name}_eyeball{sx}", (0, -0.02, 0.33), 0.12, M["white"], parent=st, seg=16, rings=8)
+        kit.sphere(f"{name}_pupil{sx}", (0, -0.12, 0.35), 0.06, M["eye"], parent=st, seg=12, rings=6)
+        eyes.append(st)
+        for k in range(3):
+            kit.cylinder(f"{name}_leg{sx}{k}", (0.68 * sx, -0.15 + 0.2 * k, 0.25), 0.04, 0.5, red, parent=root, seg=8,
+                         rot=(0, math.radians(55 * sx), 0))
+    claws = []
+    for sx in (-1, 1):
+        arm = kit.empty(f"{name}_arm{sx}", (0.6 * sx, -0.3, 0.55), parent=root)
+        kit.cylinder(f"{name}_armc{sx}", (0.15 * sx, -0.1, 0.12), 0.06, 0.4, red, parent=arm, seg=10,
+                     rot=(math.radians(-30), math.radians(40 * sx), 0))
+        top = kit.empty(f"{name}_ctop{sx}", (0.32 * sx, -0.25, 0.32), parent=arm)
+        kit.sphere(f"{name}_cl1{sx}", (0, -0.12, 0.06), (0.16, 0.24, 0.09), red, parent=top, seg=16, rings=8)
+        bot = kit.empty(f"{name}_cbot{sx}", (0.32 * sx, -0.25, 0.32), parent=arm)
+        kit.sphere(f"{name}_cl2{sx}", (0, -0.12, -0.06), (0.14, 0.22, 0.08), red, parent=bot, seg=16, rings=8)
+        claws.append((arm, top, bot, sx))
+    smile = kit.Face(body, lambda x, z: -0.5 * math.sqrt(max(0.0, 1 - (x / 0.7) ** 2 - ((z) / 0.36) ** 2)) - 0.004, M, 0.0, 0.0,
+                     (0.001, 0.001), -0.05, 0.2, cheek=(0.4, -0.02), cheek_size=0.08, smile=0.06, line=0.03, name=f"{name}_fc")
+    return root, claws, smile
+
+
+def _whale(name, loc, M):
+    root = kit.empty(name, loc)
+    blue = kit.mat(f"{name}_b", (0.25, 0.5, 0.9), 0.35, coat=0.6)
+    belly = kit.mat(f"{name}_w", (0.85, 0.92, 1.0), 0.4)
+    body = kit.sphere(f"{name}_body", (0, 0, 0), (1.2, 1.5, 1.0), blue, parent=root, seg=40, rings=20)
+    kit.sphere(f"{name}_belly", (0, -0.25, -0.35), (0.95, 1.2, 0.7), belly, parent=root, seg=32, rings=16)
+    tail = kit.empty(f"{name}_tailj", (0, 1.45, 0.1), parent=root)
+    kit.cylinder(f"{name}_stock", (0, 0.3, 0.1), 0.3, 0.7, blue, parent=tail, seg=16, r2=0.15, rot=(math.radians(-70), 0, 0))
+    for sx in (-1, 1):
+        kit.sphere(f"{name}_fluke{sx}", (0.4 * sx, 0.6, 0.45), (0.5, 0.22, 0.08), blue, parent=tail, seg=16, rings=8,
+                   rot=(0, math.radians(-20 * sx), 0))
+        kit.sphere(f"{name}_flip{sx}", (1.1 * sx, -0.3, -0.4), (0.15, 0.4, 0.12), blue, parent=root, seg=16, rings=8,
+                   rot=(0, math.radians(30 * sx), 0))
+    face = kit.Face(body, kit.sphere_front(1.0), M, 0.35, 0.2, (0.1, 0.14), -0.2, 0.32, cheek=(0.55, -0.05), cheek_size=0.12,
+                    smile=0.08, line=0.03, name=f"{name}_fc")
+    return root, tail, face
+
+
+def ocean_song(ctx, M, variant=None):
+    """Under the sea: a fish, then a crab, then a whale; everyone dances on each hi-ho."""
+    kit.bpy.context.scene.view_settings.exposure = -0.3
+    kit.sky((0.0, 0.18, 0.45), (0.05, 0.4, 0.7), (0.2, 0.7, 0.85), (0.35, 0.6, 0.8), 0.9)
+    kit.sun("sun", (math.radians(20), 0, math.radians(-20)), 3.2, (0.85, 0.95, 1.0))
+    kit.area("fill", (4, -6, 5), (math.radians(60), 0, math.radians(35)), 220, 8, (0.7, 0.9, 1.0))
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.88, 0.7, 0.42), far=(0.75, 0.58, 0.36))
+    gz = land.z(0, 1.6)
+    L = [ctx.line(i) for i in range(12)]
+    S = ctx.spans
+    weeds = []
+    wm = kit.mat("oc_weed", (0.2, 0.65, 0.35), 0.5)
+    for i, (x, y, h) in enumerate(((-2.6, 3.2, 2.2), (-3.4, 4.6, 2.8), (2.8, 3.6, 2.4), (3.6, 5.2, 3.0), (-1.4, 5.6, 1.8),
+                                   (1.6, 6.0, 2.0), (-4.4, 2.2, 1.6), (4.6, 2.6, 1.7))):
+        root = kit.empty(f"oc_weed{i}", (x, y, land.z(x, y) - 0.05))
+        segs = []
+        for k in range(5):
+            j = kit.empty(f"oc_wj{i}{k}", (0, 0, 0 if k == 0 else h / 5), parent=segs[-1] if segs else root)
+            kit.sphere(f"oc_ws{i}{k}", (0, 0, h / 10), (0.12, 0.06, h / 9), wm, parent=j, seg=12, rings=6)
+            segs.append(j)
+        weeds.append((segs, i))
+    corals = (((-1.8, 2.6), (1.0, 0.45, 0.6)), ((2.1, 2.3), (1.0, 0.6, 0.3)), ((-3.0, 1.2), (0.7, 0.45, 1.0)), ((3.0, 1.0), (1.0, 0.8, 0.3)))
+    for i, ((x, y), c) in enumerate(corals):
+        cm = kit.mat(f"oc_coral{i}", c, 0.4)
+        for k in range(5):
+            a = k * 1.3
+            kit.sphere(f"oc_cor{i}{k}", (x + 0.25 * math.cos(a), y + 0.2 * math.sin(a), land.z(x, y) + 0.15 + 0.12 * k), 0.22 - 0.02 * k,
+                       cm, seg=16, rings=8)
+    for i, (x, y) in enumerate(((-1.0, 1.0), (1.4, 0.8), (0.3, 3.4))):
+        kit.sphere(f"oc_shell{i}", (x, y, land.z(x, y) + 0.05), (0.14, 0.12, 0.07), kit.mat("oc_shell", (1.0, 0.85, 0.8), 0.4), seg=16, rings=8)
+    bub_m = kit.mat("oc_bub", (0.85, 0.95, 1.0), 0.05, coat=1.0, emit=(0.7, 0.9, 1.0), strength=0.35)
+    bubbles = []
+    for i in range(36):
+        b = kit.sphere(f"oc_bub{i}", (0, 0, 0), 0.07, bub_m, seg=12, rings=6)
+        b.visible_shadow = False
+        bubbles.append((b, ctx.rnd.uniform(-3.5, 3.5), ctx.rnd.uniform(0.5, 5.0), ctx.rnd.uniform(0, 1), ctx.rnd.uniform(0.04, 0.1)))
+    fish, ftail, fface = _fish("oc_fish", (0, 1.4, gz + 1.4), M, (1.0, 0.42, 0.04), (1.0, 0.75, 0.15))
+    small = [_fish(f"oc_mini{i}", (0, 0, 0), M, c, (1, 1, 1), scale=0.35) for i, c in
+             enumerate(((0.3, 0.7, 1.0), (1.0, 0.85, 0.2), (0.9, 0.4, 0.8)))]
+    crab, claws, cface = _crab("oc_crab", (0, 1.2, land.z(0, 1.2)), M)
+    whale, wtail, wface = _whale("oc_whale", (0, 4.0, gz + 2.2), M)
+    words = [("FISH", (1.0, 0.55, 0.1)), ("CRAB", (0.95, 0.25, 0.2)), ("WHALE", (0.3, 0.55, 1.0))]
+    labels = [_letter(f"oc_lbl{k}", w, (0.9 if k == 2 else 0.0, 0.6, gz + 2.8), 0.5, kit.mat(f"oc_lbl{k}", c, 0.4, emit=c, strength=0.6))
+              for k, (w, c) in enumerate(words)]
+    verse = [(L[0] - 0.4, L[4] - 0.3), (L[4] - 0.4, L[8] - 0.3), (L[8] - 0.4, ctx.dur)]
+    dances = [(L[2] - 0.1, L[3]), (L[6] - 0.1, L[7]), (L[10] - 0.1, L[11])]
+    beats = {k: [st for st, du in S if verse[k][0] < st < verse[k][1] and du < 0.8 * ctx.beat + 0.3] for k in range(3)}
+
+    @ctx.on
+    def _sea(f, t):
+        for segs, i in weeds:
+            for k, j in enumerate(segs):
+                key(j, f, rotation_euler=(0.12 * math.sin(t * 1.4 + i + k * 0.6), 0.1 * math.sin(t * 1.1 + i * 2 + k * 0.5), 0))
+        for b, x, y, ph, r in bubbles:
+            p = ((t * 0.25) + ph) % 1
+            key(b, f, location=(x + 0.2 * math.sin(t * 2 + ph * 9), y, land.z(x, y) + 4.5 * p))
+            key(b, f, scale=(max(r * math.sin(math.pi * p) * 1.4, 0.0005),) * 3)
+        dance = max([window(t, a, b, 0.4) for a, b in dances])
+        hit = lambda k: max([window(t, st - 0.02, st + 0.22, 0.08) for st in beats[k]] + [0.0])
+        # the fish swims a figure of eight, its tail wagging
+        fin = smooth((t - verse[0][0]) / 0.8)
+        fx, fz = 0.9 * math.sin(t * 1.2), 0.3 * math.sin(t * 2.4)
+        off = V(1.5, 0, 0) * smooth((t - verse[1][0]) / 1.0)
+        off = off.lerp(V(-1.1, 0.6, 1.0), smooth((t - verse[2][0]) / 1.0))
+        key(fish, f, location=V(fx * (1 - 0.6 * (t < verse[1][0])), 1.4 + 0.4 * math.sin(t * 0.6), gz + 1.35 + fz) + off)
+        key(fish, f, rotation_euler=(0, 0.2 * math.sin(t * 1.2), 0.35 * math.cos(t * 1.2)))
+        key(fish, f, scale=(max(fin * (0.85 if t > verse[1][0] else 1.0), 0.001),) * 3)
+        key(ftail, f, rotation_euler=(0, 0, 0.5 * math.sin(t * (14 if hit(0) > 0.1 else 7))))
+        fface.animate(f, t, ctx.sing(t) if verse[0][0] <= t < verse[1][0] else 0.3 * ctx.sing(t), 0.3)
+        # the crab scuttles side to side, snapping
+        cin = smooth((t - verse[1][0]) / 0.8)
+        side = 0.7 * math.sin(math.pi * t / ctx.beat / 2)
+        cx = (-1.4 if t >= verse[2][0] else 0.0) + side * 0.6
+        key(crab, f, location=(cx, 1.0, land.z(cx, 1.0) + 0.05 * abs(math.sin(math.pi * t / ctx.beat))))
+        key(crab, f, scale=(max(cin, 0.001),) * 3)
+        snap = hit(1) if verse[1][0] <= t < verse[2][0] else dance * abs(math.sin(t * 8))
+        for arm, top, bot, sx in claws:
+            key(arm, f, rotation_euler=(-0.3 - 0.4 * dance, 0, 0.3 * sx * math.sin(t * 3)))
+            key(top, f, rotation_euler=(-0.5 * snap, 0, 0))
+            key(bot, f, rotation_euler=(0.4 * snap, 0, 0))
+        cface.animate(f, t, ctx.sing(t) if verse[1][0] <= t < verse[2][0] else 0.3 * ctx.sing(t), 0.7)
+        # the whale glides in and splashes its tail
+        win = smooth((t - verse[2][0]) / 1.2)
+        key(whale, f, location=(1.1 * (1 - win) * 3 + 0.9, 4.2 - 0.6 * win, gz + 2.3 + 0.25 * math.sin(t * 1.1)))
+        key(whale, f, rotation_euler=(0.05 * math.sin(t), 0, -0.25 + 0.1 * math.sin(t * 0.8)))
+        key(whale, f, scale=(max(win, 0.001),) * 3)
+        key(wtail, f, rotation_euler=(0.35 * math.sin(t * 2.5) + 0.5 * hit(2), 0, 0))
+        wface.animate(f, t, ctx.sing(t) if t >= verse[2][0] else 0.0, 1.3)
+        for i, (r, tl, fc) in enumerate(small):
+            ang = t * 0.8 + i * 2.1
+            key(r, f, location=(2.6 * math.cos(ang), 3.0 + 1.2 * math.sin(ang), gz + 2.0 + 0.4 * math.sin(t * 1.5 + i)))
+            key(r, f, rotation_euler=(0, 0, ang + math.pi))
+            key(tl, f, rotation_euler=(0, 0, 0.5 * math.sin(t * 9 + i)))
+            fc.animate(f, t, 0.0, i)
+        for k, lab in enumerate(labels):
+            g = window(t, L[4 * k] - 0.2, L[4 * k + 2] - 0.2, 0.3)
+            key(lab, f, scale=(max(g * (1 + 0.06 * math.sin(t * 5)), 0.001),) * 3)
+
+    fp = V(0, 1.4, gz + 1.4)
+    cp = V(0, 1.0, land.z(0, 1.0) + 0.5)
+    wp = V(0.9, 3.6, gz + 2.3)
+    allp = V(0, 2.0, gz + 1.4)
+    return {
+        "intro": [(24, (0.3, -4.8, gz + 2.2), (0, 3.0, gz + 1.8), (0.1, -4.2, gz + 2.0), (0, 2.6, gz + 1.6))],
+        "fish": [
+            (26, fp + V(0.4, -3.8, 0.3), fp + V(0, 0, 0.2), fp + V(0.1, -3.3, 0.2), fp + V(0, 0, 0.2)),
+            (26, fp + V(-0.6, -3.6, 0.0), fp + V(0, 0, 0.3), fp + V(-0.3, -3.2, 0.1), fp + V(0, 0, 0.3)),
+        ],
+        "crab": [
+            (26, cp + V(0.3, -3.2, 0.9), cp + V(0, 0, 0.3), cp + V(0.1, -2.8, 0.7), cp + V(0, 0, 0.3)),
+            (26, cp + V(-0.5, -3.0, 0.6), cp + V(0, 0, 0.3), cp + V(-0.2, -2.7, 0.5), cp + V(0, 0, 0.3)),
+        ],
+        "whale": [
+            (24, wp + V(-0.3, -5.6, 0.0), wp + V(0, 0, 0.0), wp + V(-0.1, -5.0, 0.0), wp + V(0, 0, 0.0)),
+            (24, wp + V(-0.8, -5.4, 0.4), wp + V(-0.4, 0, -0.2), wp + V(-0.5, -5.0, 0.3), wp + V(-0.4, 0, -0.2)),
+        ],
+        "sea": [
+            (24, allp + V(0.0, -5.0, 0.6), allp + V(0, 0, 0.2), allp + V(0.4, -4.6, 0.6), allp + V(0, 0, 0.2)),
+            (24, allp + V(-0.6, -5.2, 0.4), allp + V(0, 0, 0.3), allp + V(-0.2, -4.8, 0.4), allp + V(0, 0, 0.3)),
+            (24, allp + V(0.5, -5.6, 0.8), allp + V(0, 0.4, 0.4), allp + V(0.2, -5.2, 0.7), allp + V(0, 0.4, 0.4)),
+        ],
+        "end": [(24, allp + V(0.0, -5.8, 0.8), allp + V(0, 0.6, 0.5), allp + V(0.0, -6.8, 1.2), allp + V(0, 1.0, 0.6))],
+    }
+
+
 SETS = {
+    "ocean-song": (ocean_song, None),
     "wash-hands-song": (wash_hands, None),
     "fruits-song": (fruits_song, None),
     "days-of-the-week": (days_train, None),

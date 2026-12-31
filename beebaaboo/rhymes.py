@@ -762,6 +762,39 @@ RHYMES.append(
 )
 
 
+# Under the sea: our words on The Farmer in the Dell tune, a fish, a crab and a whale.
+RHYMES.append(
+    {
+        "id": "ocean-song",
+        "title": "Under the Sea Animals Song",
+        "key": "F",
+        "bpm": 124,
+        "window": 1.5,
+        "cast": "a smiling orange fish, a red crab with snapping claws and a big friendly blue whale under the sea, with seaweed and bubbles",
+        "scenes": {
+            "fish": "a smiling orange fish swimming through seaweed under the sea",
+            "crab": "a red crab snapping its claws on the sandy sea floor",
+            "whale": "a big friendly blue whale splashing and blowing bubbles",
+            "sea": "the fish, the crab and the whale dancing together under the sea",
+        },
+        "lines": [
+            L("fish", 6, "The|ðə|C4|0.5 fish|fˈɪʃ|F4|1 goes|ɡoʊz|F4|0.5 swim|swˈɪm|F4|1 swim|swˈɪm|F4|0.5 swim!|swˈɪm|F4|2.5"),
+            L("fish", 6, "the|ðə|G4|0.5 fish|fˈɪʃ|A4|1 goes|ɡoʊz|A4|0.5 swim|swˈɪm|A4|1 swim|swˈɪm|A4|0.5 swim!|swˈɪm|A4|2.5"),
+            L("sea", 3, "Hi-|hˈaɪ|C5|0.5 ho,|hˈoʊ|C5|1 the|ðə|D5|0.5 der-|dˈɛ|C5|1 ry-|ɹi|A4|0.5 o,|ˈoʊ|F4|2.5"),
+            L("fish", 6, "the|ðə|G4|0.5 fish|fˈɪʃ|A4|1 goes|ɡoʊz|A4|0.5 swim|swˈɪm|G4|1 swim|swˈɪm|G4|0.5 swim!|swˈɪm|F4|3"),
+            L("crab", 6, "The|ðə|C4|0.5 crab|kɹˈæb|F4|1 goes|ɡoʊz|F4|0.5 snap|snˈæp|F4|1 snap|snˈæp|F4|0.5 snap!|snˈæp|F4|2.5"),
+            L("crab", 6, "the|ðə|G4|0.5 crab|kɹˈæb|A4|1 goes|ɡoʊz|A4|0.5 snap|snˈæp|A4|1 snap|snˈæp|A4|0.5 snap!|snˈæp|A4|2.5"),
+            L("sea", 3, "Hi-|hˈaɪ|C5|0.5 ho,|hˈoʊ|C5|1 the|ðə|D5|0.5 der-|dˈɛ|C5|1 ry-|ɹi|A4|0.5 o,|ˈoʊ|F4|2.5"),
+            L("crab", 6, "the|ðə|G4|0.5 crab|kɹˈæb|A4|1 goes|ɡoʊz|A4|0.5 snap|snˈæp|G4|1 snap|snˈæp|G4|0.5 snap!|snˈæp|F4|3"),
+            L("whale", 6, "The|ðə|C4|0.5 whale|wˈeɪl|F4|1 goes|ɡoʊz|F4|0.5 splash|splˈæʃ|F4|1 splash|splˈæʃ|F4|0.5 splash!|splˈæʃ|F4|2.5"),
+            L("whale", 6, "the|ðə|G4|0.5 whale|wˈeɪl|A4|1 goes|ɡoʊz|A4|0.5 splash|splˈæʃ|A4|1 splash|splˈæʃ|A4|0.5 splash!|splˈæʃ|A4|2.5"),
+            L("sea", 3, "Hi-|hˈaɪ|C5|0.5 ho,|hˈoʊ|C5|1 the|ðə|D5|0.5 der-|dˈɛ|C5|1 ry-|ɹi|A4|0.5 o,|ˈoʊ|F4|2.5"),
+            L("whale", 6, "the|ðə|G4|0.5 whale|wˈeɪl|A4|1 goes|ɡoʊz|A4|0.5 splash|splˈæʃ|G4|1 splash|splˈæʃ|G4|0.5 splash!|splˈæʃ|F4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
