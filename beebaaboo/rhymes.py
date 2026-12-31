@@ -825,6 +825,46 @@ RHYMES.append(
 )
 
 
+# At the zoo: our words on the Old MacDonald tune, a lion and a monkey.
+ZOO = "We|wi|G4|1 went|wˈɛnt|G4|1 to|tə|G4|1 the|ðə|D4|1 zoo|zˈuː|E4|1 to-|tə|E4|1 day,|dˈeɪ|D4|2"
+HIPHIP = "Hip,|hˈɪp|B4|1 hip,|hˈɪp|B4|1 hoo-|hʊ|A4|1 ray,|ɹˈeɪ|A4|1 hey!|hˈeɪ|G4|3"
+
+
+def _zoo(name, syl, snd, sipa, art="a", aph="ɐ"):
+    (s1, p1), (s2, p2) = syl
+    return [
+        L(name, 4, f"And|ænd|D4|1 at|æt|G4|1 the|ðə|G4|1 zoo|zˈuː|G4|1 we|wi|D4|1 saw|sˈɔː|E4|1 a|ɐ|E4|1 {s1}|{p1}|D4|1 {s2}|{p2}|D4|1"),
+        L(name, 4, HIPHIP),
+        L(f"{name}-sound", 5, f"With|wɪð|D4|0.5 {art}|{aph}|D4|0.5 {snd}|{sipa}|G4|1 {snd}|{sipa}|G4|1 here,|hˈɪɹ|G4|1 and|ænd|D4|0.5 "
+          f"{art}|{aph}|D4|0.5 {snd}|{sipa}|G4|1 {snd}|{sipa}|G4|1 there,|ðˈɛɹ|G4|1"),
+        L(f"{name}-sound", 6, f"here|hˈɪɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd},|{sipa}|G4|1 there|ðˈɛɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd},|{sipa}|G4|1 "
+          f"ev-|ˈɛv|G4|0.5 ery-|ɹi|G4|0.5 where|wˈɛɹ|G4|0.5 {art}|{aph}|G4|0.5 {snd}|{sipa}|G4|0.5 {snd}!|{sipa}|G4|2.5"),
+    ]
+
+
+RHYMES.append(
+    {
+        "id": "zoo-song",
+        "title": "We Went to the Zoo Today",
+        "key": "G",
+        "bpm": 128,
+        "window": 2,
+        "cast": "a boy and girl at a sunny zoo, a smiling lion with a big fluffy mane and a cheeky monkey swinging in a tree",
+        "scenes": {
+            "zoo": "a little boy and girl at the gate of a sunny zoo",
+            "lion": "a smiling lion with a big fluffy mane sitting on a rock",
+            "lion-sound": "the lion roaring happily while the children laugh",
+            "monkey": "a cheeky brown monkey swinging from a tree branch",
+            "monkey-sound": "the monkey jumping and waving its arms, ooh ooh",
+        },
+        "lines": [L("zoo", 4, ZOO), L("zoo", 4, HIPHIP)]
+        + _zoo("lion", (("li-", "lˈaɪ"), ("on,", "ən")), "roar", "ɹˈɔːɹ")
+        + _zoo("monkey", (("mon-", "mˈʌŋ"), ("key,", "ki")), "ooh", "ˈuː", art="an", aph="ən")
+        + [L("zoo", 4, ZOO), L("zoo", 4, HIPHIP.replace("G4|3", "G4|4"))],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())

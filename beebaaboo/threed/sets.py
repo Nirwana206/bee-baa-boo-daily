@@ -2691,7 +2691,151 @@ def brush_teeth(ctx, M, variant=None):
     }
 
 
+def zoo_song(ctx, M, variant=None):
+    """A sunny zoo: a lion roars on his rock, then a monkey goes ooh ooh in a tree; two children cheer."""
+    kit.day_look(warm=True)
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.35, 0.62, 0.25))
+    gz = land.z(0, 1.6)
+    L = [ctx.line(i) for i in range(12)]
+    S = ctx.spans
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(1, 0.95, 0.9), strength=0.2)
+    kit.fence("zoo_fence", (-5, 4.6), (5, 5.0), 14, land)
+    kit.path("zoo_path", (-3.5, -0.6), (3.5, 0.2), land, width=1.0, color=(0.9, 0.78, 0.55))
+    # the zoo sign
+    sign = kit.empty("zoo_sign", (-3.6, 3.6, land.z(-3.6, 3.6)))
+    wood = kit.mat("zoo_wood", (0.6, 0.4, 0.22), 0.7)
+    for sx in (-1, 1):
+        kit.cylinder(f"zoo_post{sx}", (0.75 * sx, 0, 0.9), 0.07, 1.8, wood, parent=sign, seg=10)
+    kit.box("zoo_board", (0, 0, 1.6), (1.9, 0.12, 0.7), kit.mat("zoo_board", (0.98, 0.85, 0.3), 0.5), parent=sign, bevel=0.04)
+    _letter("zoo_word", "ZOO", (0, -0.07, 1.6), 0.5, kit.mat("zoo_word", (0.8, 0.25, 0.15), 0.5), parent=sign)
+    # the lion's rock
+    rock_m = kit.mat("zoo_rock", (0.6, 0.58, 0.55), 0.8)
+    rx, ry = 1.35, 2.3
+    rz = land.z(rx, ry)
+    kit.sphere("zoo_rock1", (rx, ry, rz - 0.1), (1.1, 0.9, 0.55), rock_m, seg=24, rings=12)
+    kit.sphere("zoo_rock2", (rx + 0.7, ry + 0.4, rz - 0.1), (0.6, 0.5, 0.4), rock_m, seg=20, rings=10)
+    top = rz + 0.42
+    # the lion
+    lion = kit.empty("zoo_lion", (rx, ry - 0.1, top))
+    gold = kit.mat("zoo_lion", (0.95, 0.68, 0.28), 0.5, sheen=0.4)
+    mane_m = kit.mat("zoo_mane", (0.75, 0.38, 0.12), 0.8, sheen=0.8)
+    kit.sphere("zoo_lbody", (0, 0.15, 0.55), (0.5, 0.7, 0.48), gold, parent=lion, seg=32, rings=16)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            kit.sphere(f"zoo_lleg{sx}{sy}", (0.28 * sx, 0.15 + 0.4 * sy, 0.18), (0.14, 0.16, 0.2), gold, parent=lion, seg=16, rings=8)
+    lneck = kit.empty("zoo_lneck", (0, -0.45, 0.85), parent=lion)
+    lhead = kit.sphere("zoo_lhead", (0, -0.12, 0.25), 0.42, gold, parent=lneck, seg=40, rings=20)
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        kit.sphere(f"zoo_mane{k}", (0.5 * math.cos(a), 0.0, 0.25 + 0.5 * math.sin(a)), 0.2, mane_m, parent=lneck, seg=16, rings=8)
+    kit.sphere("zoo_mane_back", (0, 0.12, 0.25), 0.5, mane_m, parent=lneck, seg=24, rings=12)
+    for sx in (-1, 1):
+        kit.sphere(f"zoo_lear{sx}", (0.3 * sx, -0.1, 0.62), 0.11, gold, parent=lneck, seg=12, rings=6)
+    kit.sphere("zoo_lsnout", (0, -0.5, 0.15), (0.2, 0.12, 0.13), kit.mat("zoo_snout", (1.0, 0.88, 0.7), 0.5), parent=lneck,
+               seg=16, rings=8)
+    kit.sphere("zoo_lnose", (0, -0.6, 0.22), (0.07, 0.04, 0.05), kit.mat("zoo_nose", (0.35, 0.18, 0.12), 0.4), parent=lneck,
+               seg=12, rings=6)
+    lface = kit.Face(lhead, kit.sphere_front(1.0), M, 0.33, 0.25, (0.13, 0.18), -0.45, 0.25, cheek=(0.55, -0.1), cheek_size=0.13,
+                     smile=0.06, line=0.035, name="zoo_lf")
+    ltail = kit.empty("zoo_ltailj", (0, 0.8, 0.6), parent=lion)
+    kit.cylinder("zoo_ltail", (0, 0.3, 0.15), 0.04, 0.7, gold, parent=ltail, seg=8, rot=(math.radians(-60), 0, 0))
+    kit.sphere("zoo_ltuft", (0, 0.6, 0.35), 0.1, mane_m, parent=ltail, seg=12, rings=6)
+    # the monkey's tree, with a branch
+    tx, ty = -2.0, 3.2
+    tz = land.z(tx, ty)
+    bark = kit.mat("zoo_bark", (0.5, 0.32, 0.18), 0.8)
+    leaf = kit.mat("zoo_leaf", (0.22, 0.58, 0.22), 0.6)
+    kit.cylinder("zoo_trunk", (tx, ty, tz + 1.4), 0.25, 2.8, bark, seg=16, r2=0.18)
+    kit.cylinder("zoo_branch", (tx + 0.8, ty, tz + 2.35), 0.09, 1.7, bark, seg=12, rot=(0, math.radians(90), 0))
+    for k, (dx, dy, dz, r) in enumerate(((0, 0, 3.3, 1.0), (0.8, 0.2, 3.0, 0.8), (-0.7, 0.1, 3.0, 0.8), (0.2, 0.5, 3.8, 0.7))):
+        kit.sphere(f"zoo_leaves{k}", (tx + dx, ty + 0.3 + dy, tz + dz), r, leaf, seg=24, rings=12)
+    pivot = kit.empty("zoo_pivot", (tx + 1.3, ty - 0.05, tz + 2.35))
+    monkey = kit.empty("zoo_monkey", (0, 0, 0), parent=pivot)
+    fur = kit.mat("zoo_fur", (0.5, 0.3, 0.16), 0.7, sheen=0.6)
+    skin = kit.mat("zoo_mskin", (0.96, 0.8, 0.62), 0.5)
+    kit.sphere("zoo_mbody", (0, 0, -0.85), (0.3, 0.26, 0.38), fur, parent=monkey, seg=24, rings=12)
+    kit.sphere("zoo_mbelly", (0, -0.12, -0.9), (0.2, 0.17, 0.27), skin, parent=monkey, seg=20, rings=10)
+    mneck = kit.empty("zoo_mneck", (0, 0, -0.45), parent=monkey)
+    mhead = kit.sphere("zoo_mhead", (0, 0, 0.0), 0.32, fur, parent=mneck, seg=32, rings=16)
+    kit.sphere("zoo_mmask", (0, -0.16, -0.04), (0.24, 0.2, 0.22), skin, parent=mneck, seg=24, rings=12)
+    for sx in (-1, 1):
+        kit.sphere(f"zoo_mear{sx}", (0.33 * sx, 0.02, 0.05), (0.06, 0.12, 0.12), skin, parent=mneck, seg=12, rings=6)
+    mface = kit.Face(mhead, lambda x, z: -math.sqrt(max(0.0, 1 - x * x - z * z)) - 0.12, M, 0.3, 0.15, (0.13, 0.18), -0.4, 0.22,
+                     cheek=(0.5, -0.2), cheek_size=0.1, smile=0.06, line=0.035, name="zoo_mf")
+    marms = []
+    for sx in (-1, 1):
+        sh = kit.empty(f"zoo_msh{sx}", (0.24 * sx, 0, -0.65), parent=monkey)
+        kit.cylinder(f"zoo_marm{sx}", (0, 0, 0.3), 0.06, 0.6, fur, parent=sh, seg=10)
+        kit.sphere(f"zoo_mhand{sx}", (0, 0, 0.62), 0.08, skin, parent=sh, seg=12, rings=6)
+        marms.append((sh, sx))
+        kit.cylinder(f"zoo_mleg{sx}", (0.14 * sx, 0, -1.3), 0.07, 0.45, fur, parent=monkey, seg=10)
+    mtail = kit.empty("zoo_mtailj", (0, 0.25, -1.1), parent=monkey)
+    kit.arc("zoo_mtail", [(0, 0.3 * math.sin(a), -0.2 + 0.3 * math.cos(a) - 0.3) for a in [math.pi * k / 10 for k in range(11)]],
+            0.05, fur, mtail)
+    banana_m = kit.mat("zoo_banana", (1.0, 0.85, 0.2), 0.4)
+    girl = Child("zoo_girl", (-2.35, 0.95, land.z(-2.35, 0.95)), ctx, M, outfit=(1.0, 0.45, 0.5), dots=(1, 1, 1), hair="buns", dress=True,
+                 rot_z=math.radians(20), blink_off=0.5)
+    boy = Child("zoo_boy", (-1.5, 0.7, land.z(-1.5, 0.7)), ctx, M, outfit=(0.3, 0.55, 0.95), dots=(1, 0.9, 0.3), hair="short",
+                hair_col=(0.2, 0.12, 0.06), rot_z=math.radians(15), blink_off=1.3)
+    words = [("LION", (0.95, 0.6, 0.15)), ("MONKEY", (0.6, 0.35, 0.15))]
+    labels = [_letter(f"zoo_lbl{k}", w, (rx - 0.2, ry - 1.3, top + 2.1) if k == 0 else (tx + 1.2, ty - 1.2, tz + 3.0), 0.5,
+                      kit.mat(f"zoo_lbl{k}", c, 0.4, emit=c, strength=0.6)) for k, (w, c) in enumerate(words)]
+
+    def notes_of(line):
+        return [st for st, du in S if ctx.line(line) - 0.01 <= st < (ctx.line(line + 1) if line + 1 < 12 else ctx.dur)]
+
+    roars = notes_of(4) + notes_of(5)
+    oohs = notes_of(8) + notes_of(9)
+    lbl_win = [(L[2] - 0.2, L[4] - 0.2), (L[6] - 0.2, L[8] - 0.2)]
+    for ch in (girl, boy):
+        ch.wave_win = [(L[0] - 0.2, L[2] - 0.3, 1), (L[10] - 0.2, ctx.dur, 0), (L[10] - 0.2, ctx.dur, 1),
+                       (L[4] - 0.2, L[6] - 0.3, 0), (L[8] - 0.2, L[10] - 0.3, 1)]
+
+    @ctx.on
+    def _zoo(f, t):
+        roar = max([window(t, st - 0.03, st + 0.3, 0.1) for st in roars] + [0.0])
+        key(lneck, f, rotation_euler=(-0.35 * roar + 0.05 * math.sin(t * 1.5), 0, 0.12 * math.sin(t * 0.9)))
+        key(lneck, f, scale=(1 + 0.08 * roar,) * 3)
+        lion_on = L[2] - 0.2 <= t < L[6] - 0.2 or t >= L[10] - 0.2
+        lface.animate(f, t, max(roar, ctx.sing(t) * (1.0 if lion_on else 0.2)), 0.6)
+        key(ltail, f, rotation_euler=(0.2 * math.sin(t * 2), 0, 0.5 * math.sin(t * 1.6)))
+        key(lion, f, location=(rx, ry - 0.1, top + 0.04 * abs(math.sin(math.pi * t / ctx.beat))))
+        ooh = max([window(t, st - 0.03, st + 0.3, 0.1) for st in oohs] + [0.0])
+        swing = 0.35 * math.sin(t * 2.2) * (1 - window(t, L[8] - 0.3, L[10], 0.4))
+        key(pivot, f, rotation_euler=(swing, 0.1 * math.sin(t * 1.3), 0))
+        key(monkey, f, location=(0, 0, 0.12 * ooh))
+        for sh, sx in marms:
+            if sx < 0:  # holds the branch
+                key(sh, f, rotation_euler=(0, 0, 0))
+            else:
+                key(sh, f, rotation_euler=(-0.4 - 1.2 * ooh, -0.6 * ooh, 0.3 * math.sin(t * 4)))
+        monkey_on = L[6] - 0.2 <= t < L[10] - 0.2 or t >= L[10] - 0.2
+        mface.animate(f, t, max(ooh, ctx.sing(t) * (1.0 if monkey_on else 0.2)), 1.2)
+        key(mneck, f, rotation_euler=(0.1 * math.sin(t * 2), 0, 0.25 * math.sin(t * 1.4) + 0.3 * ooh * math.sin(t * 9)))
+        key(mtail, f, rotation_euler=(0, 0.3 * math.sin(t * 1.8), 0))
+        for lab, (a, b) in zip(labels, lbl_win):
+            g = window(t, a, b, 0.3)
+            key(lab, f, scale=(max(g * (1 + 0.06 * math.sin(t * 5)), 0.001),) * 3)
+
+    kids = V(-1.9, 0.8, gz + 1.0)
+    lp = V(rx, ry - 0.6, top + 1.0)
+    mp = V(tx + 1.3, ty - 0.1, tz + 1.6)
+    return {
+        "intro": [(24, (-0.5, -5.8, gz + 2.4), (-0.5, 2.6, gz + 1.4), (-0.6, -5.2, gz + 2.2), (-0.5, 2.2, gz + 1.4))],
+        "zoo": [
+            (26, kids + V(0.6, -3.9, 0.8), kids + V(0, 0, 0.3), kids + V(0.3, -3.5, 0.7), kids + V(0, 0, 0.3)),
+            (24, (-0.4, -5.8, gz + 2.0), (-0.4, 2.2, gz + 1.4), (-0.2, -5.2, gz + 1.9), (-0.2, 2.0, gz + 1.4)),
+        ],
+        "lion": [(26, lp + V(0.5, -4.0, 0.4), lp + V(0, 0, -0.1), lp + V(0.2, -3.5, 0.3), lp + V(0, 0, -0.1))],
+        "lion-sound": [(26, lp + V(-0.6, -3.6, 0.2), lp + V(0, 0, 0.1), lp + V(-0.3, -3.2, 0.2), lp + V(0, 0, 0.1))],
+        "monkey": [(26, mp + V(0.8, -4.2, 0.2), mp + V(0, 0, 0.1), mp + V(0.5, -3.7, 0.1), mp + V(0, 0, 0.1))],
+        "monkey-sound": [(26, mp + V(0.9, -3.6, 0.3), mp + V(0, 0, 0.2), mp + V(0.7, -3.2, 0.2), mp + V(0, 0, 0.2))],
+        "end": [(24, (-0.5, -6.0, gz + 2.4), (-0.5, 2.4, gz + 1.5), (-0.5, -7.0, gz + 2.8), (-0.5, 2.8, gz + 1.6))],
+    }
+
+
 SETS = {
+    "zoo-song": (zoo_song, None),
     "brush-teeth-song": (brush_teeth, None),
     "ocean-song": (ocean_song, None),
     "wash-hands-song": (wash_hands, None),
