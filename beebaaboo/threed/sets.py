@@ -2951,7 +2951,171 @@ def goodnight_song(ctx, M, variant=None):
     }
 
 
+def garden_bugs(ctx, M, variant=None):
+    """A giant smiling flower: a ladybug climbs it and the wind blows her off; a bee buzzes round it and the rain washes him away."""
+    kit.day_look()
+    land = Land(center=(0, 3, -29.5), radius=30, grass=(0.28, 0.62, 0.24))
+    gz = land.z(0, 2.0)
+    kit.clouds(ctx, ((-5, 20, 9, 1.4), (5, 22, 10.5, 1.6)), color=(1, 1, 1), glow=(0.9, 0.9, 1.0), strength=0.2)
+    kit.tree("gb_tree1", (-3.8, 5.0, land.z(-3.8, 5.0) - 0.1), size=1.3, rnd=ctx.rnd)
+    kit.tree("gb_tree2", (4.0, 5.8, land.z(4.0, 5.8) - 0.1), size=1.1, rnd=ctx.rnd)
+    kit.fence("gb_fence", (-5, 4.2), (5, 4.5), 14, land)
+    kit.flowers(land, ctx, n=60, area_xy=(-4.5, 4.5, -0.5, 4.0), avoid=((0.2, 2.0, 0.8),))
+    L = [ctx.line(i) for i in range(8)]
+    S = ctx.spans
+    # the giant flower
+    fx, fy = 0.2, 2.0
+    fz = land.z(fx, fy)
+    green = kit.mat("gb_stem", (0.25, 0.6, 0.25), 0.5)
+    stem_h = 2.5
+    kit.cylinder("gb_stem", (fx, fy, fz + stem_h / 2), 0.09, stem_h, green, seg=16)
+    for sx, z in ((-1, 0.8), (1, 1.4)):
+        kit.sphere(f"gb_leaf{sx}", (fx + 0.38 * sx, fy, fz + z), (0.4, 0.1, 0.16), green, seg=16, rings=8,
+                   rot=(0, math.radians(-25 * sx), 0))
+    head = kit.empty("gb_head", (fx, fy, fz + stem_h + 0.2))
+    centre = kit.sphere("gb_centre", (0, 0, 0), (0.45, 0.25, 0.45), kit.mat("gb_centre", (1.0, 0.8, 0.2), 0.4, coat=0.4), parent=head,
+                        seg=32, rings=16)
+    pet = kit.mat("gb_petal", (1.0, 0.45, 0.65), 0.45, sss=0.2)
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        kit.sphere(f"gb_petal{k}", (0.72 * math.cos(a), 0.05, 0.72 * math.sin(a)), (0.3, 0.08, 0.2), pet, parent=head, seg=16, rings=8,
+                   rot=(0, -a, 0))
+    hface = kit.Face(centre, lambda x, z: -math.sqrt(max(0.0, 1 - x * x - z * z)), M, 0.33, 0.15, (0.13, 0.18), -0.32, 0.27,
+                     cheek=(0.6, -0.15), cheek_size=0.13, smile=0.08, line=0.04, name="gb_hf")
+    # the ladybug
+    bug = kit.empty("gb_bug", (0, 0, 0))
+    red = kit.mat("gb_red", (0.92, 0.12, 0.1), 0.25, coat=0.9)
+    blk = kit.mat("gb_black", (0.08, 0.08, 0.1), 0.4)
+    kit.sphere("gb_shell", (0, 0.05, 0), (0.3, 0.26, 0.34), red, parent=bug, seg=32, rings=16)
+    for k, (x, z) in enumerate(((-0.13, 0.1), (0.13, 0.1), (-0.15, -0.12), (0.15, -0.12), (0, -0.25))):
+        kit.sphere(f"gb_dot{k}", (x, -0.18, z), (0.06, 0.03, 0.06), blk, parent=bug, seg=12, rings=6)
+    bhead = kit.sphere("gb_bhead", (0, -0.05, 0.36), 0.17, blk, parent=bug, seg=24, rings=12)
+    bface = kit.Face(bhead, kit.sphere_front(1.0), M, 0.35, 0.1, (0.2, 0.28), -0.35, 0.3, cheek=(0.62, -0.18), cheek_size=0.18,
+                     smile=0.1, line=0.06, name="gb_bf")
+    for sx in (-1, 1):
+        kit.cylinder(f"gb_ant{sx}", (0.07 * sx, -0.05, 0.6), 0.012, 0.22, blk, parent=bug, seg=6, rot=(0, math.radians(20 * sx), 0))
+        kit.sphere(f"gb_antk{sx}", (0.11 * sx, -0.05, 0.71), 0.03, blk, parent=bug, seg=8, rings=4)
+    # the bumble bee
+    bee = kit.empty("gb_bee", (0, 0, 0))
+    yel = kit.mat("gb_bee", (1.0, 0.8, 0.15), 0.5, sheen=0.8)
+    bbody = kit.sphere("gb_beebody", (0, 0, 0), (0.28, 0.25, 0.25), yel, parent=bee, seg=32, rings=16)
+    for k, x in enumerate((-0.1, 0.1)):
+        kit.torus(f"gb_stripe{k}", (x, 0, 0), 0.24, 0.04, blk, parent=bee, rot=(0, math.radians(90), 0), scale=(1, 1.0, 1.0))
+    beeface = kit.Face(bbody, kit.sphere_front(1.0), M, 0.33, 0.12, (0.15, 0.2), -0.3, 0.25, cheek=(0.6, -0.15), cheek_size=0.15,
+                       smile=0.08, line=0.05, name="gb_beef")
+    wing_m = kit.mat("gb_wing", (0.9, 0.95, 1.0), 0.1, coat=1.0, emit=(0.8, 0.9, 1.0), strength=0.3)
+    wings = []
+    for sx in (-1, 1):
+        w = kit.empty(f"gb_wingj{sx}", (0.05 * sx, 0.05, 0.2), parent=bee)
+        kit.sphere(f"gb_wing{sx}", (0.18 * sx, 0.05, 0.12), (0.2, 0.06, 0.12), wing_m, parent=w, seg=16, rings=8)
+        wings.append((w, sx))
+    # sun, rain cloud and wind leaves
+    sun = kit.empty("gb_sun", (2.3, 6.0, gz + 5.8))
+    sun_m = kit.mat("gb_sun", (1.0, 0.8, 0.25), 0.3, emit=(1.0, 0.72, 0.2), strength=1.4)
+    sb = kit.sphere("gb_sunball", (0, 0, 0), 0.85, sun_m, parent=sun, seg=40, rings=20)
+    sb.visible_shadow = False
+    sface = kit.Face(sb, kit.sphere_front(1.0), M, 0.3, 0.15, (0.1, 0.15), -0.22, 0.25, cheek=(0.5, -0.15), cheek_size=0.12,
+                     smile=0.08, line=0.03, name="gb_sf")
+    grey = kit.clouds(ctx, ((-0.6, 4.0, gz + 4.8, 1.1), (1.4, 4.4, gz + 5.1, 1.3)), color=(0.55, 0.58, 0.68),
+                      glow=(0.3, 0.32, 0.4), strength=0.1, drift=0.0)
+    drop_m = kit.mat("gb_drop", (0.55, 0.8, 1.0), 0.05, emit=(0.4, 0.7, 1.0), strength=0.6, coat=1.0)
+    drops = []
+    for i in range(50):
+        x, y = ctx.rnd.uniform(-2.4, 3.0), ctx.rnd.uniform(1.0, 3.5)
+        d = kit.sphere(f"gb_drop{i}", (x, y, gz + 3), (0.03, 0.03, 0.1), drop_m, seg=10, rings=6)
+        d.visible_shadow = False
+        drops.append((d, x, y, ctx.rnd.uniform(0, 5.0)))
+    leaves = []
+    for i in range(14):
+        lf = kit.sphere(f"gb_wleaf{i}", (0, 0, 0), (0.12, 0.03, 0.07), green, seg=10, rings=5)
+        leaves.append((lf, ctx.rnd.uniform(0, 1), ctx.rnd.uniform(-0.6, 0.6)))
+    words = [("LADYBUG", (0.95, 0.15, 0.1)), ("BEE", (1.0, 0.7, 0.05))]
+    labels = [_letter(f"gb_lbl{k}", w, (fx, fy - 1.2, fz + (0.55 if k == 0 else 3.55)), 0.3 if k == 0 else 0.42, kit.mat(f"gb_lbl{k}", c, 0.4, emit=c, strength=0.6))
+              for k, (w, c) in enumerate(words)]
+    climb = [(L[0], L[1] - 0.2), (L[3], L[4] - 0.6)]
+    blown = (L[1] + 1.0, L[3] - 0.2)
+    washed = (L[5] + 1.0, L[7] - 0.2)
+    stem_front = V(fx, fy - 0.13, fz)
+
+    @ctx.on
+    def _garden(f, t):
+        b = ctx.beat
+        # ladybug
+        z = 0.3
+        for a, e in climb:
+            if a <= t:
+                z = 0.3 + (stem_h - 0.4) * smooth((t - a) / (e - a))
+        pos = stem_front + V(0, -0.15, z)
+        away = window(t, blown[0], blown[1], 0.8)
+        pos = pos.lerp(V(-1.3, 0.9, gz + 2.9), away)
+        out = t >= L[4] - 0.5
+        if out:
+            pos = V(-1.1, 1.3, land.z(-1.1, 1.3) + 0.25)
+        key(bug, f, location=pos)
+        key(bug, f, rotation_euler=(0, 6 * away * math.sin(t * 2), 0))
+        key(bug, f, scale=(1.0,) * 3)
+        bug_on = t < L[4]
+        bface.animate(f, t, ctx.sing(t) * (1.0 if bug_on else 0.25), 0.4)
+        # bee orbits the flower head, gets washed down, then flies again
+        on = smooth((t - L[4] + 1.0) / 1.0)
+        ang = t * 2.0
+        orbit = V(fx + 1.0 * math.cos(ang), fy - 0.4 + 0.35 * math.sin(ang), fz + stem_h + 0.3 + 0.25 * math.sin(t * 3))
+        wet = window(t, washed[0], washed[1], 0.6)
+        p2 = orbit.lerp(V(fx + 0.9, fy - 0.6, land.z(fx + 0.9, fy - 0.6) + 0.3), wet)
+        start = V(-3.0, 1.0, gz + 3.5)
+        key(bee, f, location=start.lerp(p2, on))
+        key(bee, f, rotation_euler=(0, 0.2 * math.sin(t * 4), 0.4 * math.sin(ang) * (1 - wet)))
+        key(bee, f, scale=(max(on, 0.001),) * 3)
+        for w, sx in wings:
+            key(w, f, rotation_euler=(0, sx * 0.7 * math.sin(t * 40) * (1 - 0.8 * wet), 0))
+        beeface.animate(f, t, ctx.sing(t) * (1.0 if t >= L[4] else 0.0), 1.2)
+        # the flower
+        key(head, f, rotation_euler=(0.08 * math.sin(t * 1.3), 0.1 * math.sin(t * 1.1), 0.05 * math.sin(t * 0.9)))
+        hface.animate(f, t, ctx.sing(t) * 0.5, 0.8)
+        # sun on the sunny lines
+        shine = max(window(t, L[2] - 0.4, L[4] - 0.4, 0.5), window(t, L[6] - 0.4, ctx.dur, 0.5), window(t, 0, L[1], 0.5))
+        key(sun, f, scale=(max(shine, 0.001),) * 3)
+        sface.animate(f, t, ctx.sing(t) * shine, 0.2)
+        rain = window(t, L[5] - 0.3, L[6] - 0.3, 0.4)
+        for root in grey:
+            key(root, f, scale=(max(rain, 0.001),) * 3)
+        for d, x, y, ph in drops:
+            zz = gz + 4.8 - ((t * 7 + ph) % 4.8)
+            key(d, f, location=(x, y, zz))
+            key(d, f, scale=(0.03 * rain + 0.0005, 0.03 * rain + 0.0005, 0.1 * rain + 0.0005))
+        wind = window(t, L[1] - 0.2, L[2] - 0.2, 0.4)
+        for lf, ph, dz in leaves:
+            p = ((t * 0.9) + ph) % 1
+            key(lf, f, location=(3.0 - 6.0 * p, 1.2 + dz, gz + 1.0 + 2.0 * p + 0.3 * math.sin(t * 5 + ph * 9)))
+            key(lf, f, rotation_euler=(t * 5 + ph, t * 3, 0))
+            key(lf, f, scale=(max(0.12 * wind, 0.0005), max(0.03 * wind, 0.0005), max(0.07 * wind, 0.0005)))
+        for k, lab in enumerate(labels):
+            g = window(t, L[4 * k] - 0.2, L[4 * k + 1] - 0.2, 0.3)
+            key(lab, f, scale=(max(g * (1 + 0.06 * math.sin(t * 5)), 0.001),) * 3)
+
+    top = V(fx, fy, fz + stem_h)
+    mid = V(fx, fy, fz + 1.4)
+    return {
+        "intro": [(24, (0.4, -4.8, gz + 2.0), (0.2, 3.0, gz + 2.2), (0.2, -4.2, gz + 2.0), (0.2, 2.6, gz + 2.0))],
+        "ladybug": [
+            (26, mid + V(0.4, -3.6, -0.6), mid + V(0, 0, -0.6), mid + V(0.2, -3.4, 1.0), mid + V(0, 0, 1.0)),
+            (24, mid + V(-0.3, -4.2, -0.6), mid + V(0, 0, -0.4), mid + V(-0.1, -4.0, 0.9), mid + V(0, 0, 0.9)),
+        ],
+        "wind": [(24, top + V(-0.4, -4.6, -0.3), top + V(-0.8, 0, -0.2), top + V(-1.0, -4.4, -0.1), top + V(-1.6, 0, 0.1))],
+        "sun": [
+            (24, top + V(0.3, -4.6, -0.6), top + V(0.8, 2.0, 1.0), top + V(0.1, -4.2, -0.6), top + V(0.3, 0.0, -0.2)),
+        ],
+        "bee": [
+            (26, top + V(0.2, -4.4, 0.0), top + V(0, 0, 0.1), top + V(0.0, -4.0, 0.0), top + V(0, 0, 0.1)),
+            (24, top + V(-0.4, -4.8, -0.2), top + V(0, 0, -0.3), top + V(-0.1, -4.4, -0.2), top + V(0, 0, -0.3)),
+        ],
+        "rain": [(24, top + V(0.5, -4.6, -0.2), top + V(0.3, 0, -0.6), top + V(0.3, -4.2, -0.4), top + V(0.4, 0, -1.2))],
+        "end": [(24, top + V(0.2, -4.8, -0.4), top + V(0, 0, -0.4), top + V(0.2, -5.6, -0.2), top + V(0, 0.6, -0.4))],
+    }
+
+
 SETS = {
+    "garden-bugs-song": (garden_bugs, None),
     "goodnight-song": (goodnight_song, None),
     "zoo-song": (zoo_song, None),
     "brush-teeth-song": (brush_teeth, None),

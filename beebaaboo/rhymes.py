@@ -902,6 +902,36 @@ RHYMES.append(
 )
 
 
+# Garden bugs: our words on the Itsy Bitsy Spider tune, a ladybug and a bumble bee on a big flower.
+RHYMES.append(
+    {
+        "id": "garden-bugs-song",
+        "title": "The Little Ladybug and the Bumble Bee",
+        "key": "G",
+        "bpm": 120,
+        "window": 1.5,
+        "cast": "a red ladybug with black spots and a fuzzy bumble bee on a giant smiling flower in a sunny garden",
+        "scenes": {
+            "ladybug": "a little red ladybug climbing up the green stem of a giant smiling flower",
+            "wind": "a gust of wind blowing the ladybug off the flower, leaves swirling",
+            "sun": "a smiling sun coming out and the flowers smiling back",
+            "bee": "a fuzzy bumble bee buzzing round and round the giant flower",
+            "rain": "rain falling from a grey cloud and washing the bee away",
+        },
+        "lines": [
+            L("ladybug", 7, "The|ðə|D4|0.5 lit-|lˈɪ|G4|1 tle|ɾəl|G4|0.5 la-|lˈeɪ|G4|1 dy-|di|A4|0.5 bug|bʌɡ|B4|1.5 climbed|klˈaɪmd|B4|1 up|ˈʌp|B4|0.5 the|ðə|A4|1 green|ɡɹˈiːn|G4|0.5 flow-|flˈaʊ|A4|1 er|ɚ|B4|0.5 stem.|stˈɛm|G4|3"),
+            L("wind", 4, "Down|dˈaʊn|B4|1.5 came|kˈeɪm|B4|1 the|ðə|C5|0.5 wind|wˈɪnd|D5|2.5 and|ænd|D5|0.5 blew|blˈuː|C5|1 the|ðə|B4|0.5 bug|bˈʌɡ|C5|1 a-|ɐ|D5|0.5 way!|wˈeɪ|B4|3"),
+            L("sun", 4, "Out|ˈaʊt|G4|1.5 came|kˈeɪm|G4|1 the|ðə|A4|0.5 sun|sˈʌn|B4|2.5 and|ænd|B4|0.5 all|ˈɔːl|A4|1 the|ðə|G4|0.5 flow-|flˈaʊ|A4|1 ers|ɚz|B4|0.5 smiled,|smˈaɪld|G4|2"),
+            L("ladybug", 8, "And|ænd|D4|0.5 the|ðə|D4|0.5 tin-|tˈɪ|G4|0.5 y|ni|G4|0.5 lit-|lˈɪ|G4|0.5 tle|ɾəl|G4|1 la-|lˈeɪ|A4|0.5 dy-|di|B4|1.5 bug|bʌɡ|B4|1 climbed|klˈaɪmd|B4|0.5 up|ˈʌp|A4|1 the|ðə|G4|0.5 stem|stˈɛm|A4|1 a-|ɐ|B4|0.5 gain.|ɡˈɛn|G4|3"),
+            L("bee", 7, "The|ðə|D4|0.5 bus-|bˈɪ|G4|1 y|zi|G4|0.5 bum-|bˈʌm|G4|1 ble|bəl|A4|0.5 bee|bˈiː|B4|1.5 went|wɛnt|B4|1 buzz-|bˈʌ|B4|0.5 ing|zɪŋ|A4|1 round|ɹˈaʊnd|G4|0.5 the|ðə|A4|1 flow-|flˈaʊ|B4|0.5 er.|ɚ|G4|3"),
+            L("rain", 4, "Down|dˈaʊn|B4|1.5 came|kˈeɪm|B4|1 the|ðə|C5|0.5 rain|ɹˈeɪn|D5|2.5 and|ænd|D5|0.5 washed|wˈɑːʃt|C5|1 the|ðə|B4|0.5 bee|bˈiː|C5|1 a-|ɐ|D5|0.5 way!|wˈeɪ|B4|3"),
+            L("sun", 4, "Out|ˈaʊt|G4|1.5 came|kˈeɪm|G4|1 the|ðə|A4|0.5 sun|sˈʌn|B4|2.5 and|ænd|B4|0.5 all|ˈɔːl|A4|1 the|ðə|G4|0.5 flow-|flˈaʊ|A4|1 ers|ɚz|B4|0.5 smiled,|smˈaɪld|G4|2"),
+            L("bee", 8, "And|ænd|D4|0.5 the|ðə|D4|0.5 bus-|bˈɪ|G4|0.5 y|zi|G4|0.5 lit-|lˈɪ|G4|0.5 tle|ɾəl|G4|1 bum-|bˈʌm|A4|0.5 ble|bəl|B4|1.5 bee|bˈiː|B4|1 went|wɛnt|B4|0.5 buzz-|bˈʌ|A4|1 ing|zɪŋ|G4|0.5 round|ɹˈaʊnd|A4|1 a-|ɐ|B4|0.5 gain!|ɡˈɛn|G4|4"),
+        ],
+    }
+)
+
+
 def splits_word(text):
     """True when a trailing "-" marks a syllable split inside a word (not a spelled-out letter like "E-")."""
     return text.endswith("-") and not (len(text) == 2 and text[0].isupper())
