@@ -871,7 +871,7 @@ RHYMES.append(
         "id": "goodnight-song",
         "title": "Goodnight Moon Lullaby",
         "key": "C",
-        "bpm": 100,
+        "bpm": 116,
         "window": 2,
         "cast": "a little girl in pyjamas and her teddy bear going to sleep in a cosy bedroom, a smiling moon and twinkling stars in the window",
         "scenes": {
